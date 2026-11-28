@@ -1,7 +1,8 @@
 const express = require('express');
 const multer = require('multer');
-const { authenticateUser } = require('../middleware/authMiddleware');
+const { authenticateUser, optionalAuth } = require('../middleware/authMiddleware');
 const booksController = require('../controllers/booksController');
+const discoverController = require('../controllers/discoverController');
 const notesController = require('../controllers/notesController');
 const pdfController = require('../controllers/pdfController');
 const sharingController = require('../controllers/sharingController');
@@ -23,8 +24,9 @@ const upload = multer({
   }
 });
 
-// Public routes (no authentication required)
-router.get('/public', booksController.getPublicBooks);
+// Discover: open to everyone; a signed-in caller also gets inLibrary
+router.get('/public', optionalAuth, discoverController.listPublicBooks);
+router.get('/public/:bookId', optionalAuth, discoverController.getPublicBook);
 
 
 // Protected routes (authentication required)

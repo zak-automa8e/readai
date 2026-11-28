@@ -5,6 +5,7 @@ jest.mock('../../src/middleware/authMiddleware', () => ({
     req.user = { id: req.headers['x-test-user'] || 'user-1' };
     next();
   },
+  optionalAuth: (req, res, next) => next(),
 }));
 jest.mock('../../src/services/jobs/jobRunner', () => ({ wake: jest.fn() }));
 

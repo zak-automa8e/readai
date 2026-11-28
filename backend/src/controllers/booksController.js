@@ -268,62 +268,6 @@ const uploadPDF = async (req, res) => {
 };
 
 /**
- * Get public books for discovery
- */
-const getPublicBooks = async (req, res) => {
-  try {
-    const { page = 1, limit = 20, search } = req.query;
-    const offset = (page - 1) * limit;
-
-    // Build query for public books
-    let query = supabaseService.supabase
-      .from('books')
-      .select(`
-        id,
-        title,
-        author,
-        description,
-        thumbnail_url,
-        total_pages,
-        processing_status,
-        created_at,
-        user_profiles!books_user_id_fkey (
-          display_name
-        )
-      `)
-      .eq('visibility', 'public')
-      .eq('processing_status', 'completed')
-      .range(offset, offset + limit - 1)
-      .order('created_at', { ascending: false });
-
-    // Add search filter if provided
-    if (search) {
-      query = query.or(`title.ilike.%${search}%,author.ilike.%${search}%,description.ilike.%${search}%`);
-    }
-
-    const { data, error } = await query;
-
-    if (error) throw error;
-
-    res.json({
-      success: true,
-      books: data || [],
-      pagination: {
-        page: parseInt(page),
-        limit: parseInt(limit),
-        hasMore: data && data.length === parseInt(limit)
-      }
-    });
-  } catch (error) {
-    logger.error('Error fetching public books:', error);
-    res.status(500).json({
-      error: 'Failed to fetch public books'
-    });
-  }
-};
-
-
-/**
  * Update book details (title, author, cover image)
  */
 const updateBookDetails = async (req, res) => {
@@ -431,7 +375,6 @@ module.exports = {
   addToLibrary,
   updateProgress,
   uploadPDF,
-  getPublicBooks,
   updateBookDetails,
   deleteBookOrRemoveFromLibrary
 };
