@@ -19,6 +19,8 @@ export interface Book {
   has_pdf?: boolean;
   /** This reader uploaded the book: only the owner downloads, edits or shares it. */
   is_owner?: boolean;
+  /** The sharer's display name on a book another reader owns. */
+  shared_by?: string;
   visibility?: 'private' | 'public';
   category?: BookCategory;
   coverUrl?: string;
@@ -101,7 +103,8 @@ export function BooksProvider({ children }: { children: React.ReactNode }) {
               pdf_url: userBook.books.pdf_url || undefined,
               pdf_source: userBook.books.pdf_source || 'upload',
               has_pdf: Boolean(userBook.books.pdf_path || userBook.books.pdf_url),
-              is_owner: userBook.books.user_id === user.id,
+              is_owner: userBook.isOwner ?? userBook.books.user_id === user.id,
+              shared_by: userBook.sharedBy || undefined,
               visibility: userBook.books.visibility || 'private',
               category: userBook.books.category || undefined,
               thumbnail_url: userBook.books.thumbnail_url || undefined,

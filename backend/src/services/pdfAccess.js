@@ -16,6 +16,26 @@ async function readAccess(userId, book) {
   return isPublic(book) ? 'ok' : 'private';
 }
 
+/** Sends the 403 for a refused read and returns true; false when the reader may open the book. */
+function refuseRead(res, access) {
+  if (access === 'ok') return false;
+  const body = access === 'private'
+    ? { error: 'BOOK_PRIVATE', message: 'The owner made this book private.' }
+    : { error: 'FORBIDDEN', message: 'Access denied to this book' };
+  res.status(403).json(body);
+  return true;
+}
+
+/** The book when the user may read its text and audio; otherwise the 403 is sent and this returns null. */
+async function loadReadableBook(res, userId, bookId) {
+  const book = await supabaseService.getBookById(bookId).catch(() => null);
+  if (!book) {
+    refuseRead(res, 'forbidden');
+    return null;
+  }
+  return refuseRead(res, await readAccess(userId, book)) ? null : book;
+}
+
 const canDownload = (userId, book) => book.user_id === userId;
 
 const hasPdf = (book) => Boolean(book.pdf_path || book.pdf_url);
@@ -36,4 +56,4 @@ async function linkFor(book, { download = false } = {}) {
   return null;
 }
 
-module.exports = { readAccess, canDownload, hasPdf, linkFor };
+module.exports = { readAccess, refuseRead, loadReadableBook, canDownload, hasPdf, linkFor };

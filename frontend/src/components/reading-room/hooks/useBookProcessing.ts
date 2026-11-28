@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "@/hooks/use-toast";
 import type { Book } from "@/contexts/BooksContext";
-import { listeningService } from "@/services/listeningService";
+import { isBookPrivate, listeningService } from "@/services/listeningService";
 import type { BookMode, ProcessingStatus } from "@/types/segments";
 
 /**
@@ -97,6 +97,7 @@ export const useBookProcessing = (book: Book | null, onModeKnown: (mode: BookMod
         } catch (error) {
           if (cancelled) return;
           console.warn("Could not start processing", error);
+          if (isBookPrivate(error)) toast({ title: "Book is private", description: error.message, variant: "destructive" });
           setStatus(current);
           // No extraction can start (e.g. no PDF): the page player still works
           if (current.status === "none") setPlayer("legacy");

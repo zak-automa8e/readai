@@ -276,7 +276,7 @@ export default function Library() {
                   onOpen={() => handleBookClick(book)}
                   onEdit={() => setEditingBook(book)}
                   onShare={() => setSharingBookId(book.id)}
-                  onDelete={() => removeBook(book.id)}
+                  onDelete={() => setConfirmDeleteBook(book)}
                 />
               )
             ))
@@ -335,9 +335,15 @@ export default function Library() {
           <ConfirmDialog open={true} onOpenChange={() => setConfirmDeleteBook(null)}>
             <ConfirmDialogContent className="sm:max-w-md">
               <ConfirmDialogHeader>
-                <ConfirmDialogTitle>Delete Book</ConfirmDialogTitle>
+                <ConfirmDialogTitle>{confirmDeleteBook.is_owner ? "Delete Book" : "Remove from library"}</ConfirmDialogTitle>
               </ConfirmDialogHeader>
-              <div className="mb-4">Are you sure you want to remove <span className="font-semibold">{confirmDeleteBook.title}</span> from your library?</div>
+              <div className="mb-4">
+                {confirmDeleteBook.is_owner ? (
+                  <>Delete <span className="font-semibold">{confirmDeleteBook.title}</span>? It also disappears from the library of anyone who added it.</>
+                ) : (
+                  <>Remove <span className="font-semibold">{confirmDeleteBook.title}</span> from your library? The owner keeps the book.</>
+                )}
+              </div>
               <div className="flex justify-end gap-2">
                 <Button variant="outline" onClick={() => setConfirmDeleteBook(null)} disabled={loading}>Cancel</Button>
                 <Button
@@ -348,7 +354,7 @@ export default function Library() {
                   }}
                   disabled={loading}
                 >
-                  Delete
+                  {confirmDeleteBook.is_owner ? "Delete" : "Remove"}
                 </Button>
               </div>
             </ConfirmDialogContent>

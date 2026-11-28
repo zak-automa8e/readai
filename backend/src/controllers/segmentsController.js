@@ -5,6 +5,7 @@ const windowService = require('../services/audio/windowService');
 const listenerSettings = require('../services/audio/listenerSettings');
 const bookModeService = require('../services/bookModeService');
 const jobRunner = require('../services/jobs/jobRunner');
+const pdfAccess = require('../services/pdfAccess');
 const logger = require('../utils/logger');
 const config = require('../config');
 
@@ -81,11 +82,8 @@ const segmentsController = {
    */
   async getSegments(req, res) {
     try {
-      const { bookId } = req.params;
-      const hasAccess = await supabaseService.ensureUserHasBookAccess(req.user.id, bookId);
-      if (!hasAccess) return res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied to this book' });
-
-      const book = await supabaseService.getBookById(bookId);
+      const book = await pdfAccess.loadReadableBook(res, req.user.id, req.params.bookId);
+      if (!book) return undefined;
       const extraction = await extractionService.findLiveExtraction(book.content_sha256);
       if (!extraction) return res.json({ extractionId: null, segments: [], book: null });
 
@@ -122,11 +120,8 @@ const segmentsController = {
   async listen(req, res) {
     try {
       const userId = req.user.id;
-      const { bookId } = req.params;
-      const hasAccess = await supabaseService.ensureUserHasBookAccess(userId, bookId);
-      if (!hasAccess) return res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied to this book' });
-
-      const book = await supabaseService.getBookById(bookId);
+      const book = await pdfAccess.loadReadableBook(res, userId, req.params.bookId);
+      if (!book) return undefined;
       if (await bookModeService.modeFor(userId, book) !== 'listen') return notInListenMode(res);
       const extraction = await extractionService.findLiveExtraction(book.content_sha256);
       if (!extraction) {
@@ -174,7 +169,6 @@ const segmentsController = {
   async waitForClips(req, res) {
     try {
       const userId = req.user.id;
-      const { bookId } = req.params;
       const { clipWaitMaxSeconds, clipWaitMaxSegments } = config.audio;
       const segmentIds = req.body?.segmentIds;
       const voiceKey = req.body?.voiceKey;
@@ -186,9 +180,8 @@ const segmentsController = {
         return res.status(400).json({ error: 'INVALID_VOICE_KEY', message: 'voiceKey must be the voiceKey returned by /listen.' });
       }
 
-      const hasAccess = await supabaseService.ensureUserHasBookAccess(userId, bookId);
-      if (!hasAccess) return res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied to this book' });
-      const book = await supabaseService.getBookById(bookId);
+      const book = await pdfAccess.loadReadableBook(res, userId, req.params.bookId);
+      if (!book) return undefined;
       if (await bookModeService.modeFor(userId, book) !== 'listen') return notInListenMode(res);
       const extraction = await extractionService.findLiveExtraction(book.content_sha256);
       if (!extraction) {
@@ -242,6 +235,7 @@ const segmentsController = {
         book = await supabaseService.findAccessibleBookByContent(userId, extraction.content_sha256);
       }
       if (!book) return res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied to this segment' });
+      if (pdfAccess.refuseRead(res, await pdfAccess.readAccess(userId, book))) return undefined;
       if (await bookModeService.modeFor(userId, book) !== 'listen') return notInListenMode(res);
 
       const voice = await segmentAudioService.resolveListenerVoice(userId, {

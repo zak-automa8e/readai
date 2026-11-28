@@ -3,6 +3,7 @@ const extractionService = require('../services/extraction/extractionService');
 const bookModeService = require('../services/bookModeService');
 const listenerSettings = require('../services/audio/listenerSettings');
 const jobRunner = require('../services/jobs/jobRunner');
+const pdfAccess = require('../services/pdfAccess');
 const logger = require('../utils/logger');
 
 function positiveInt(value) {
@@ -29,7 +30,8 @@ const processingController = {
   async startProcessing(req, res) {
     try {
       const userId = req.user.id;
-      const book = await loadBook(req, res);
+      // S5: text is prepared only for someone who may open the book
+      const book = await pdfAccess.loadReadableBook(res, userId, req.params.bookId);
       if (!book) return;
 
       // O1: Read books are never extracted; O14: the mode is this reader's own

@@ -15,11 +15,19 @@ const getUserLibrary = async (req, res) => {
   try {
     const userId = req.user.id;
     
-    const books = await supabaseService.getUserBooks(userId);
-    
+    const rows = (await supabaseService.getUserBooks(userId)) || [];
+    // Books other people own are labelled with the sharer's display name (never an email)
+    const names = await supabaseService.getSharerNames(
+      rows.filter((row) => row.books && row.books.user_id !== userId).map((row) => row.books.user_id)
+    );
+    const books = rows.map((row) => {
+      const isOwner = row.books?.user_id === userId;
+      return { ...row, isOwner, sharedBy: isOwner ? null : names.get(row.books?.user_id) || null };
+    });
+
     res.json({
       success: true,
-      books: books || []
+      books
     });
   } catch (error) {
     logger.error('Error fetching user library:', error);
@@ -347,19 +355,14 @@ const deleteBookOrRemoveFromLibrary = async (req, res) => {
       .eq('book_id', bookId);
     if (userBookErr) throw userBookErr;
 
-    // Check if book still has any user_books refs
-    const refCount = await supabaseService.countUserBookRefs(bookId);
-
+    // Sharing S1: the owner deleting a book removes it for every reader; a reader only drops their own row
     let fullyDeleted = false;
-    if (refCount === 0) {
-      // Only owner can fully delete
-      const book = await supabaseService.getBookById(bookId);
-      if (book && book.user_id === userId) {
-        await supabaseService.deleteBook(bookId);
-        fullyDeleted = true;
-        // Optional: clean up storage files (PDF, thumbnail)
-        // Not implemented here for brevity
-      }
+    const book = await supabaseService.getBookById(bookId).catch(() => null);
+    if (book && book.user_id === userId) {
+      await supabaseService.deleteBook(bookId);
+      fullyDeleted = true;
+      // Optional: clean up storage files (PDF, thumbnail)
+      // Not implemented here for brevity
     }
 
     res.json({ success: true, removedFromLibrary: true, fullyDeleted });

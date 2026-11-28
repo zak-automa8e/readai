@@ -29,13 +29,21 @@ class DiscoverStore {
     return stats;
   }
 
+  /** Display names (email-safe) of these users, as a Map from user id; users without a name are left out. */
+  async getSharerNames(userIds) {
+    const names = new Map();
+    for (const ids of chunks([...new Set(userIds)], ID_CHUNK)) {
+      const { data, error } = await this.adminClient.from('user_profiles').select('id, display_name').in('id', ids);
+      if (error) throw error;
+      for (const row of data || []) names.set(row.id, publicName(row.display_name));
+    }
+    return names;
+  }
+
   /** Adds shared_by (the sharer's display name) and the rating average and count to each row. */
   async _decoratePublicBooks(rows) {
     if (!rows.length) return rows;
-    const ownerIds = [...new Set(rows.map((row) => row.user_id))];
-    const { data: profiles, error } = await this.adminClient.from('user_profiles').select('id, display_name').in('id', ownerIds);
-    if (error) throw error;
-    const names = new Map((profiles || []).map((p) => [p.id, publicName(p.display_name)]));
+    const names = await this.getSharerNames(rows.map((row) => row.user_id));
     const stats = await this._ratingStats(rows.map((row) => row.id));
     return rows.map(({ user_id: ownerId, ...row }) => ({
       ...row,

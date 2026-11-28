@@ -24,6 +24,10 @@ export class ListeningApiError extends Error {
   }
 }
 
+/** The 403 for the text or audio of a book its owner made private (sharing spec S5). */
+export const isBookPrivate = (error: unknown): error is ListeningApiError =>
+  error instanceof ListeningApiError && error.code === "BOOK_PRIVATE";
+
 /** A 402 is an answer, not a failure: the caller shows the daily-limit state. */
 export type Limited<T> = { ok: true; data: T } | { ok: false; limit: DailyLimitReached };
 

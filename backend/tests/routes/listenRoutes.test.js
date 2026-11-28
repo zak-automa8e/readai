@@ -222,7 +222,7 @@ describe('GET /api/segments/:segmentId/audio', () => {
   it('counts against the listener\'s library copy of the same PDF', async () => {
     makeReady(await plainHash());
     const COPY = 'b0000000-0000-4000-8000-000000000002';
-    db.addBook({ id: COPY, user_id: 'someone-else', content_sha256: 'sha-1' });
+    db.addBook({ id: COPY, user_id: 'someone-else', content_sha256: 'sha-1', visibility: 'public' });
     db.state.userBooks.push({ user_id: 'user-2', book_id: COPY });
 
     const res = await request(app).get(`/api/segments/${segId(1)}/audio`).set('x-test-user', 'user-2');

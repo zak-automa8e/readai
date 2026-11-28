@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "@/hooks/use-toast";
 import type { Book } from "@/contexts/BooksContext";
-import { ListeningApiError, listeningService } from "@/services/listeningService";
+import { ListeningApiError, isBookPrivate, listeningService } from "@/services/listeningService";
 import { useUpdatePlanUsage } from "@/hooks/usePlan";
 import type { DailyLimitReached, ListenWindow, ProcessingStatus } from "@/types/segments";
 import { firstSeqOnPage, pageAt, type CachedClip } from "./segmentPlaybackUtils";
@@ -242,6 +242,10 @@ export const useSegmentPlayback = ({
       setStatus("error");
       // Signed out (the renewal was refused): the sign-in prompt says so, not the player
       if (error instanceof ListeningApiError && error.status === 401) return;
+      if (isBookPrivate(error)) {
+        toast({ title: "Book is private", description: error.message, variant: "destructive" });
+        return;
+      }
       toast({ title: "Could not play this part", description: "Try again in a moment.", variant: "destructive" });
     }
   }, [bookId, fetchClip, preloadAfter, reachLimit, setStatus, startClip, waitForText, waitUntilSettled]);

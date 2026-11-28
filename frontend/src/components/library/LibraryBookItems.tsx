@@ -1,6 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Trash2, Pencil, FileText, Share2, Headphones, Download, Globe } from "lucide-react";
+import { Trash2, Pencil, FileText, Share2, Headphones, Download, Globe, BookMinus } from "lucide-react";
 import type { Book } from "@/contexts/BooksContext";
 import { toast } from "@/hooks/use-toast";
 import { listeningService } from "@/services/listeningService";
@@ -38,11 +38,17 @@ const ListenMark = ({ book }: { book: Book }) =>
     <Headphones className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="Listen mode" role="img" />
   ) : null;
 
-/** A public book carries a globe mark (spec S1). */
+/** The owner's public book carries a globe mark (spec S1). */
 const PublicMark = ({ book }: { book: Book }) =>
-  book.visibility === "public" ? (
+  book.is_owner && book.visibility === "public" ? (
     <Globe className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="Shared publicly" role="img" />
   ) : null;
+
+/** A book another reader owns says who shared it (sharing spec story 3). */
+const SharedBy = ({ book }: { book: Book }) =>
+  book.is_owner ? null : (
+    <p className="text-xs text-muted-foreground mb-1 line-clamp-1">Shared by {book.shared_by ?? "another reader"}</p>
+  );
 
 interface BookItemProps {
   book: Book;
@@ -51,6 +57,38 @@ interface BookItemProps {
   onDelete: () => void;
   onShare: () => void;
 }
+
+/**
+ * The card's actions. The owner shares, downloads, edits and deletes; a reader can only remove the
+ * book from their own library (the owner's copy and Discover are untouched).
+ */
+const BookActions = ({ book, loading, onEdit, onDelete, onShare }: Omit<BookItemProps, "onOpen"> & { loading?: boolean }) => {
+  const stop = (action: () => void) => (e: React.MouseEvent) => {
+    e.stopPropagation();
+    action();
+  };
+  if (!book.is_owner) {
+    return (
+      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Remove from library" title="Remove from library" onClick={stop(onDelete)} disabled={loading}>
+        <BookMinus className="h-4 w-4" />
+      </Button>
+    );
+  }
+  return (
+    <>
+      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Share" title="Share" onClick={stop(onShare)} disabled={loading}>
+        <Share2 className="h-4 w-4" />
+      </Button>
+      <DownloadButton book={book} />
+      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Edit" title="Edit" onClick={stop(onEdit)} disabled={loading}>
+        <Pencil className="h-4 w-4" />
+      </Button>
+      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Delete" title="Delete" onClick={stop(onDelete)} disabled={loading}>
+        <Trash2 className="h-4 w-4" />
+      </Button>
+    </>
+  );
+};
 
 /** One book in the library's grid view. */
 export const BookGridCard = ({ book, loading, onOpen, onEdit, onDelete, onShare }: BookItemProps & { loading: boolean }) => (
@@ -78,6 +116,7 @@ export const BookGridCard = ({ book, loading, onOpen, onEdit, onDelete, onShare 
       {book.author && (
         <p className="text-xs text-muted-foreground mb-2 line-clamp-1">{book.author}</p>
       )}
+      <SharedBy book={book} />
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <ListenMark book={book} />
         <PublicMark book={book} />
@@ -86,47 +125,7 @@ export const BookGridCard = ({ book, loading, onOpen, onEdit, onDelete, onShare 
     </div>
 
     <div className="absolute bottom-2 end-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-      {book.is_owner && (
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-8 w-8"
-          aria-label="Share"
-          title="Share"
-          onClick={(e) => {
-            e.stopPropagation();
-            onShare();
-          }}
-          disabled={loading}
-        >
-          <Share2 className="h-4 w-4" />
-        </Button>
-      )}
-      <DownloadButton book={book} />
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8"
-        onClick={(e) => {
-          e.stopPropagation();
-          onEdit();
-        }}
-        disabled={loading}
-      >
-        <Pencil className="h-4 w-4" />
-      </Button>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8"
-        onClick={(e) => {
-          e.stopPropagation();
-          onDelete();
-        }}
-        disabled={loading}
-      >
-        <Trash2 className="h-4 w-4" />
-      </Button>
+      <BookActions book={book} loading={loading} onEdit={onEdit} onDelete={onDelete} onShare={onShare} />
     </div>
   </Card>
 );
@@ -163,6 +162,7 @@ export const BookListRow = ({ book, onOpen, onEdit, onDelete, onShare }: BookIte
                 by {book.author}
               </p>
             )}
+            <SharedBy book={book} />
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <ListenMark book={book} />
               <PublicMark book={book} />
@@ -171,44 +171,7 @@ export const BookListRow = ({ book, onOpen, onEdit, onDelete, onShare }: BookIte
           </div>
 
           <div className="flex items-center gap-2 ms-4">
-            {book.is_owner && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-8 w-8"
-                aria-label="Share"
-                title="Share"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onShare();
-                }}
-              >
-                <Share2 className="h-4 w-4" />
-              </Button>
-            )}
-            <DownloadButton book={book} />
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={(e) => {
-                e.stopPropagation();
-                onEdit();
-              }}
-            >
-              <Pencil className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-8 w-8"
-              onClick={(e) => {
-                e.stopPropagation();
-                onDelete();
-              }}
-            >
-              <Trash2 className="h-4 w-4" />
-            </Button>
+            <BookActions book={book} onEdit={onEdit} onDelete={onDelete} onShare={onShare} />
           </div>
         </div>
       </div>
