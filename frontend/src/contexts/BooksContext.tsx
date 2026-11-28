@@ -3,6 +3,7 @@ import { useAuth } from './AuthContext';
 import apiService from '@/services/apiService';
 import { toast } from '@/hooks/use-toast';
 import { listeningService } from '@/services/listeningService';
+import { sharingService, type BookCategory, type SharingUpdate } from '@/services/sharingService';
 import type { BookMode } from '@/types/segments';
 
 export interface Book {
@@ -19,6 +20,7 @@ export interface Book {
   /** This reader uploaded the book: only the owner downloads, edits or shares it. */
   is_owner?: boolean;
   visibility?: 'private' | 'public';
+  category?: BookCategory;
   coverUrl?: string;
   defaultCover?: string;
   thumbnail_url?: string;
@@ -50,6 +52,8 @@ interface BooksContextType {
   uploadPDF: (file: File, metadata: UploadMetadata) => Promise<Book>;
   /** Switches Read/Listen for this reader on the server, then in the library and the open book. */
   setBookMode: (id: string, mode: BookMode) => Promise<void>;
+  /** Owner only: makes the book public or private on the server, then in the library. Rejects with the server's message. */
+  setBookSharing: (id: string, update: SharingUpdate) => Promise<void>;
   refreshLibrary: () => Promise<void>;
 }
 
@@ -99,6 +103,7 @@ export function BooksProvider({ children }: { children: React.ReactNode }) {
               has_pdf: Boolean(userBook.books.pdf_path || userBook.books.pdf_url),
               is_owner: userBook.books.user_id === user.id,
               visibility: userBook.books.visibility || 'private',
+              category: userBook.books.category || undefined,
               thumbnail_url: userBook.books.thumbnail_url || undefined,
               total_pages: userBook.books.total_pages || undefined,
               processing_status: userBook.books.processing_status || 'pending',
@@ -463,6 +468,13 @@ export function BooksProvider({ children }: { children: React.ReactNode }) {
     return books.find(book => book.id === id);
   };
 
+  const setBookSharing = async (id: string, update: SharingUpdate): Promise<void> => {
+    const { visibility, category } = await sharingService.setSharing(id, update);
+    const shared = { visibility, category: category ?? undefined };
+    setBooks(prevBooks => prevBooks.map(book => (book.id === id ? { ...book, ...shared } : book)));
+    setCurrentBook(prev => (prev?.id === id ? { ...prev, ...shared } : prev));
+  };
+
   const setBookMode = async (id: string, mode: BookMode): Promise<void> => {
     await listeningService.setMode(id, mode);
     setBooks(prevBooks => prevBooks.map(book => (book.id === id ? { ...book, mode } : book)));
@@ -483,6 +495,7 @@ export function BooksProvider({ children }: { children: React.ReactNode }) {
       getBookById,
       uploadPDF,
       setBookMode,
+      setBookSharing,
       refreshLibrary,
     }}>
       {children}

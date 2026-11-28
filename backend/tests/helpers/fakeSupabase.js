@@ -82,6 +82,7 @@ function createFakeSupabase() {
       return Boolean(book && (book.user_id === userId || state.userBooks.some((u) => u.user_id === userId && u.book_id === bookId)));
     }),
     getUserBook: jest.fn(async (userId, bookId) => state.userBooks.find((u) => u.user_id === userId && u.book_id === bookId) || null),
+    countOtherReaders: jest.fn(async (bookId, userId) => state.userBooks.filter((u) => u.book_id === bookId && u.user_id !== userId).length),
     getListenPagesAhead: jest.fn(async (userId) => state.pagesAhead.get(userId) ?? null),
     setListenPagesAhead: jest.fn(async (userId, pagesAhead) => { state.pagesAhead.set(userId, pagesAhead); }),
     setUserBookMode: jest.fn(async (userId, bookId, mode) => {

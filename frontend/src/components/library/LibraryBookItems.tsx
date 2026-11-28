@@ -1,6 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Trash2, Pencil, FileText, Share2, Headphones, Download } from "lucide-react";
+import { Trash2, Pencil, FileText, Share2, Headphones, Download, Globe } from "lucide-react";
 import type { Book } from "@/contexts/BooksContext";
 import { toast } from "@/hooks/use-toast";
 import { listeningService } from "@/services/listeningService";
@@ -38,15 +38,22 @@ const ListenMark = ({ book }: { book: Book }) =>
     <Headphones className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="Listen mode" role="img" />
   ) : null;
 
+/** A public book carries a globe mark (spec S1). */
+const PublicMark = ({ book }: { book: Book }) =>
+  book.visibility === "public" ? (
+    <Globe className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="Shared publicly" role="img" />
+  ) : null;
+
 interface BookItemProps {
   book: Book;
   onOpen: () => void;
   onEdit: () => void;
   onDelete: () => void;
+  onShare: () => void;
 }
 
 /** One book in the library's grid view. */
-export const BookGridCard = ({ book, loading, onOpen, onEdit, onDelete }: BookItemProps & { loading: boolean }) => (
+export const BookGridCard = ({ book, loading, onOpen, onEdit, onDelete, onShare }: BookItemProps & { loading: boolean }) => (
   <Card
     className="shadow-none p-4 flex flex-col relative cursor-pointer transition-colors hover:border-primary/40 group"
     onClick={onOpen}
@@ -73,26 +80,28 @@ export const BookGridCard = ({ book, loading, onOpen, onEdit, onDelete }: BookIt
       )}
       <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <ListenMark book={book} />
+        <PublicMark book={book} />
         Added {new Date(book.uploadDate).toLocaleDateString()}
       </p>
     </div>
 
     <div className="absolute bottom-2 end-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-      <Button
-        variant="ghost"
-        size="icon"
-        className="h-8 w-8"
-        onClick={(e) => {
-          e.stopPropagation();
-          toast({
-            title: "Coming soon",
-            description: "Share functionality will be available soon",
-          });
-        }}
-        disabled={loading}
-      >
-        <Share2 className="h-4 w-4" />
-      </Button>
+      {book.is_owner && (
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8"
+          aria-label="Share"
+          title="Share"
+          onClick={(e) => {
+            e.stopPropagation();
+            onShare();
+          }}
+          disabled={loading}
+        >
+          <Share2 className="h-4 w-4" />
+        </Button>
+      )}
       <DownloadButton book={book} />
       <Button
         variant="ghost"
@@ -123,7 +132,7 @@ export const BookGridCard = ({ book, loading, onOpen, onEdit, onDelete }: BookIt
 );
 
 /** One book in the library's list view. */
-export const BookListRow = ({ book, onOpen, onEdit, onDelete }: BookItemProps) => (
+export const BookListRow = ({ book, onOpen, onEdit, onDelete, onShare }: BookItemProps) => (
   <Card
     className="shadow-none p-4 hover:bg-accent/50 transition-colors cursor-pointer"
     onClick={onOpen}
@@ -156,11 +165,27 @@ export const BookListRow = ({ book, onOpen, onEdit, onDelete }: BookItemProps) =
             )}
             <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
               <ListenMark book={book} />
+              <PublicMark book={book} />
               Added {new Date(book.uploadDate).toLocaleDateString()}
             </p>
           </div>
 
           <div className="flex items-center gap-2 ms-4">
+            {book.is_owner && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-8 w-8"
+                aria-label="Share"
+                title="Share"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onShare();
+                }}
+              >
+                <Share2 className="h-4 w-4" />
+              </Button>
+            )}
             <DownloadButton book={book} />
             <Button
               variant="ghost"

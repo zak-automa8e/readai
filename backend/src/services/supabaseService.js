@@ -5,6 +5,7 @@ const PageStore = require('./supabase/pageStore');
 const ExtractionStore = require('./supabase/extractionStore');
 const ListeningStore = require('./supabase/listeningStore');
 const ActivityStore = require('./supabase/activityStore');
+const SharingStore = require('./supabase/sharingStore');
 
 class SupabaseService {
   async getBookById(bookId) {
@@ -181,6 +182,7 @@ class SupabaseService {
             total_pages,
             processing_status,
             visibility,
+            category,
             mode,
             created_at,
             updated_at
@@ -410,7 +412,7 @@ class SupabaseService {
 }
 
 // Each store is one group of queries; its methods run on this instance (this.supabase, this.adminClient)
-for (const Store of [PageStore, ExtractionStore, ListeningStore, ActivityStore]) {
+for (const Store of [PageStore, ExtractionStore, ListeningStore, ActivityStore, SharingStore]) {
   for (const name of Object.getOwnPropertyNames(Store.prototype)) {
     if (name !== 'constructor') Object.defineProperty(SupabaseService.prototype, name, Object.getOwnPropertyDescriptor(Store.prototype, name));
   }

@@ -27,7 +27,7 @@ export class ListeningApiError extends Error {
 /** A 402 is an answer, not a failure: the caller shows the daily-limit state. */
 export type Limited<T> = { ok: true; data: T } | { ok: false; limit: DailyLimitReached };
 
-async function request<T>(path: string, init: RequestInit & { signal?: AbortSignal } = {}): Promise<T> {
+export async function request<T>(path: string, init: RequestInit & { signal?: AbortSignal } = {}): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, {
     ...init,
     headers: { "Content-Type": "application/json", ...authHeaders(), ...(init.headers || {}) },

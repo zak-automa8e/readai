@@ -103,6 +103,17 @@ const addToLibrary = async (req, res) => {
     const { bookId } = req.params;
     const { personal_title, tags, is_favorite } = req.body;
 
+    let book;
+    try {
+      book = await supabaseService.getBookById(bookId);
+    } catch (error) {
+      if (error.code === 'PGRST116') return res.status(404).json({ error: 'Book not found' });
+      throw error;
+    }
+    if (book.visibility !== 'public' && book.user_id !== userId) {
+      return res.status(403).json({ error: 'This book is not shared' });
+    }
+
     const userBook = await supabaseService.addBookToLibrary(userId, bookId, {
       personal_title,
       tags,

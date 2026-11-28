@@ -9,6 +9,7 @@ import { useNavigate } from "react-router-dom";
 import { readPath } from "@/components/reading-room/hooks/useBookFromUrl";
 import { EditBookModal } from "@/components/EditBookModal";
 import { AddBookModal } from "@/components/AddBookModal";
+import { ShareDialog } from "@/components/library/ShareDialog";
 import { Dialog as ConfirmDialog, DialogContent as ConfirmDialogContent, DialogHeader as ConfirmDialogHeader, DialogTitle as ConfirmDialogTitle } from "@/components/ui/dialog";
 import { useState, useCallback, useEffect } from "react";
 import { ContentLayout } from "@/components/layouts/ContentLayout";
@@ -22,6 +23,8 @@ export default function Library() {
   
   const [editingBook, setEditingBook] = useState<Book | null>(null);
   const [confirmDeleteBook, setConfirmDeleteBook] = useState<Book | null>(null);
+  const [sharingBookId, setSharingBookId] = useState<string | null>(null);
+  const sharingBook = books.find((b) => b.id === sharingBookId);
   const [addBookModalOpen, setAddBookModalOpen] = useState(false);
   
   // New state for enhanced library features
@@ -263,6 +266,7 @@ export default function Library() {
                   loading={loading}
                   onOpen={() => handleBookClick(book)}
                   onEdit={() => setEditingBook(book)}
+                  onShare={() => setSharingBookId(book.id)}
                   onDelete={() => setConfirmDeleteBook(book)}
                 />
               ) : (
@@ -271,6 +275,7 @@ export default function Library() {
                   book={book}
                   onOpen={() => handleBookClick(book)}
                   onEdit={() => setEditingBook(book)}
+                  onShare={() => setSharingBookId(book.id)}
                   onDelete={() => removeBook(book.id)}
                 />
               )
@@ -314,6 +319,14 @@ export default function Library() {
             isOpen={true}
             onClose={() => setEditingBook(null)}
             onSave={(updates) => handleEditSave(editingBook.id, updates)}
+          />
+        )}
+
+        {sharingBook && (
+          <ShareDialog
+            key={sharingBook.id}
+            book={sharingBook}
+            onClose={() => setSharingBookId(null)}
           />
         )}
 
