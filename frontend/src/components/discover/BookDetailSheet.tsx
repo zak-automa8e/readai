@@ -1,16 +1,20 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
-import { Loader2, Plus } from "lucide-react";
+import { Flag, Loader2, Plus } from "lucide-react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { toast } from "@/hooks/use-toast";
+import { useAuth } from "@/contexts/AuthContext";
 import { useBooks } from "@/contexts/BooksContext";
 import { ListeningApiError } from "@/services/listeningService";
 import { discoverService, type PublicBook } from "@/services/discoverService";
 import { readPath } from "@/components/reading-room/hooks/useBookFromUrl";
 import { RatingLine, StartMode } from "./PublicBookCard";
 import { categoryLabel } from "./categoryLabel";
+import { BookReviews } from "./BookReviews";
+import { ReportBookDialog } from "./ReportBookDialog";
 
 interface BookDetailSheetProps {
   book: PublicBook | null;
@@ -21,7 +25,15 @@ interface BookDetailSheetProps {
 /** One shared book in full, with Add to library, or Open once it is in the reader's library. */
 export function BookDetailSheet({ book, inLibrary, onClose }: BookDetailSheetProps) {
   const { books, setCurrentBook, refreshLibrary } = useBooks();
+  const { user } = useAuth();
   const navigate = useNavigate();
+  const [reporting, setReporting] = useState(false);
+
+  // The owner always has the book in their library; a library entry still loading leaves ownership unknown
+  const libraryEntry = book ? books.find((b) => b.id === book.id) : undefined;
+  const isReader = libraryEntry?.is_owner === false;
+  const canRate = inLibrary && isReader;
+  const canReport = Boolean(user) && (inLibrary ? isReader : true);
 
   const add = useMutation({
     mutationFn: (bookId: string) => discoverService.addToLibrary(bookId),
@@ -87,7 +99,18 @@ export function BookDetailSheet({ book, inLibrary, onClose }: BookDetailSheetPro
                   Add to library
                 </Button>
               )}
+
+              <BookReviews key={book.id} bookId={book.id} canRate={canRate} />
+
+              {canReport && (
+                <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground" onClick={() => setReporting(true)}>
+                  <Flag className="h-4 w-4" aria-hidden="true" />
+                  Report
+                </Button>
+              )}
             </div>
+
+            {reporting && <ReportBookDialog bookId={book.id} title={book.title} onClose={() => setReporting(false)} />}
           </>
         )}
       </SheetContent>

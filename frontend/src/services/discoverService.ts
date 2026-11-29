@@ -34,6 +34,29 @@ export interface DiscoverQuery {
 
 export const PAGE_SIZE = 12;
 
+export interface BookRating {
+  rating: number;
+  review: string | null;
+  updatedAt: string;
+}
+
+export interface BookReview extends BookRating {
+  /** The reviewer's display name, null when they have none. */
+  reviewer: string | null;
+}
+
+export interface ReviewsPage {
+  reviews: BookReview[];
+  pagination: { page: number; limit: number; hasMore: boolean };
+  /** The signed-in reader's own rating of this book. */
+  mine: BookRating | null;
+}
+
+export type ReportReason = "copyright" | "inappropriate" | "broken" | "other";
+
+export const REVIEW_MAX_LENGTH = 1000;
+export const REPORT_NOTE_MAX_LENGTH = 500;
+
 export const discoverService = {
   listPublicBooks: ({ search, category, sort }: DiscoverQuery, page: number) => {
     const params = new URLSearchParams({ sort, page: String(page), limit: String(PAGE_SIZE) });
@@ -45,4 +68,14 @@ export const discoverService = {
   /** Puts a public book in the signed-in reader's library. */
   addToLibrary: (bookId: string) =>
     request<{ success: boolean }>(`/books/${bookId}/add-to-library`, { method: "POST", body: JSON.stringify({}) }),
+
+  listReviews: (bookId: string, page: number) => request<ReviewsPage>(`/books/public/${bookId}/reviews?page=${page}`),
+
+  setRating: (bookId: string, input: { rating: number; review: string }) =>
+    request<{ success: boolean; rating: BookRating }>(`/books/${bookId}/rating`, { method: "PUT", body: JSON.stringify(input) }),
+
+  removeRating: (bookId: string) => request<{ success: boolean }>(`/books/${bookId}/rating`, { method: "DELETE" }),
+
+  reportBook: (bookId: string, input: { reason: ReportReason; note: string }) =>
+    request<{ success: boolean }>(`/books/${bookId}/report`, { method: "POST", body: JSON.stringify(input) }),
 };

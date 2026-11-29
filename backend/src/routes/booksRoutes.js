@@ -6,6 +6,8 @@ const discoverController = require('../controllers/discoverController');
 const notesController = require('../controllers/notesController');
 const pdfController = require('../controllers/pdfController');
 const sharingController = require('../controllers/sharingController');
+const ratingController = require('../controllers/ratingController');
+const reportController = require('../controllers/reportController');
 
 const router = express.Router();
 
@@ -27,6 +29,7 @@ const upload = multer({
 // Discover: open to everyone; a signed-in caller also gets inLibrary
 router.get('/public', optionalAuth, discoverController.listPublicBooks);
 router.get('/public/:bookId', optionalAuth, discoverController.getPublicBook);
+router.get('/public/:bookId/reviews', optionalAuth, ratingController.listReviews);
 
 
 // Protected routes (authentication required)
@@ -35,6 +38,9 @@ router.post('/', authenticateUser, booksController.createBook);
 router.post('/upload', authenticateUser, upload.single('pdf'), booksController.uploadPDF);
 router.post('/:bookId/add-to-library', authenticateUser, booksController.addToLibrary);
 router.put('/:bookId/sharing', authenticateUser, sharingController.setSharing);
+router.put('/:bookId/rating', authenticateUser, ratingController.setRating);
+router.delete('/:bookId/rating', authenticateUser, ratingController.removeRating);
+router.post('/:bookId/report', authenticateUser, reportController.reportBook);
 router.put('/:bookId/progress', authenticateUser, booksController.updateProgress);
 router.get('/:bookId/pdf', authenticateUser, pdfController.getBookPdf);
 
