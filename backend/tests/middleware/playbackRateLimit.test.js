@@ -17,7 +17,7 @@ describe('playback rate limits', () => {
   it('recognises the listening paths only', () => {
     const playback = [
       '/books/b1/processing', '/books/b1/segments', '/books/b1/listen', '/books/b1/listen/wait',
-      '/segments/s1/audio', '/plan', '/plan/',
+      '/segments/s1/audio', '/plan', '/plan/', '/reading/heartbeat',
     ];
     const other = ['/books/b1/process', '/books', '/books/b1', '/chat/send', '/books/b1/listen/extra', '/segments/s1'];
     expect(playback.filter((p) => !limits.isPlaybackPath(p))).toEqual([]);

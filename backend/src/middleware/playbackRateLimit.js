@@ -13,6 +13,7 @@ const PLAYBACK_PATHS = [
   /^\/books\/[^/]+\/(processing|segments|listen|listen\/wait)\/?$/,
   /^\/segments\/[^/]+\/audio\/?$/,
   /^\/plan\/?$/,
+  /^\/reading\/heartbeat\/?$/,
 ];
 
 function isPlaybackPath(path) {
