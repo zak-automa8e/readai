@@ -1,7 +1,7 @@
 import { useCallback, type Dispatch, type MutableRefObject, type SetStateAction } from "react";
 import { listeningService } from "@/services/listeningService";
 import { useUpdatePlanUsage } from "@/hooks/usePlan";
-import type { ListenItem, ListenWindow } from "@/types/segments";
+import type { AudioPause, ListenItem, ListenWindow } from "@/types/segments";
 import type { CachedClip } from "./segmentPlaybackUtils";
 
 interface Params {
@@ -12,10 +12,11 @@ interface Params {
   sessionRef: MutableRefObject<number>;
   setWindowVersion: Dispatch<SetStateAction<number>>;
   setIsPrefetching: (prefetching: boolean) => void;
+  noteAnswer: (answer: { audioPause?: AudioPause }) => void;
 }
 
 /** The segment player's clips: wait for one to be ready, fetch its URL (counts its pages), warm the next. */
-export const useSegmentClips = ({ bookId, personaRef, clipsRef, windowRef, sessionRef, setWindowVersion, setIsPrefetching }: Params) => {
+export const useSegmentClips = ({ bookId, personaRef, clipsRef, windowRef, sessionRef, setWindowVersion, setIsPrefetching, noteAnswer }: Params) => {
   const updatePlanUsage = useUpdatePlanUsage();
 
   /** The URL of a ready clip (counts its pages), from the cache when already fetched. */
@@ -27,12 +28,13 @@ export const useSegmentClips = ({ bookId, personaRef, clipsRef, windowRef, sessi
       updatePlanUsage(result.limit);
       return "limit";
     }
+    noteAnswer(result.data);
     if (result.data.status !== "ready" || !result.data.audioUrl) return null;
     updatePlanUsage(result.data);
     const clip = { url: result.data.audioUrl, duration: result.data.durationSeconds ?? 0 };
     clipsRef.current.set(item.seq, clip);
     return clip;
-  }, [bookId, clipsRef, personaRef, updatePlanUsage]);
+  }, [bookId, clipsRef, noteAnswer, personaRef, updatePlanUsage]);
 
   /** Wait (held requests, no polling) until `target` is no longer pending. */
   const waitUntilSettled = useCallback(async (target: ListenItem, plan: ListenWindow, signal: AbortSignal) => {
@@ -42,13 +44,14 @@ export const useSegmentClips = ({ bookId, personaRef, clipsRef, windowRef, sessi
       const ids = pendingIds();
       if (!ids.includes(item.segmentId)) ids.unshift(item.segmentId);
       const answer = await listeningService.waitForClips(bookId!, ids.slice(0, 50), plan.voiceKey, signal);
+      noteAnswer(answer);
       const bySeq = new Map(answer.items.map((i) => [i.seq, i]));
       plan.items = plan.items.map((i) => bySeq.get(i.seq) ?? i);
       if (plan === windowRef.current) setWindowVersion((v) => v + 1);
       item = bySeq.get(item.seq) ?? item;
     }
     return item;
-  }, [bookId, setWindowVersion, windowRef]);
+  }, [bookId, noteAnswer, setWindowVersion, windowRef]);
 
   /** Fetch and warm the next paragraph's clip while the current one plays. */
   const preloadAfter = useCallback(async (seq: number, plan: ListenWindow, session: number, signal: AbortSignal) => {

@@ -8,6 +8,7 @@ import { firstSeqOnPage, pageAt, type CachedClip } from "./segmentPlaybackUtils"
 import { useSegmentText } from "./useSegmentText";
 import { useSegmentClips } from "./useSegmentClips";
 import { useBookTimeline } from "./useBookTimeline";
+import { useAudioPauseNotice } from "./useAudioPauseNotice";
 
 export { pageAt } from "./segmentPlaybackUtils";
 
@@ -123,8 +124,9 @@ export const useSegmentPlayback = ({
 
   // ---------------------------------------------------------------- planning and clips
 
+  const { audioPaused, noteAnswer } = useAudioPauseNotice();
   const { fetchClip, waitUntilSettled, preloadAfter } = useSegmentClips({
-    bookId, personaRef, clipsRef, windowRef, sessionRef, setWindowVersion, setIsPrefetching,
+    bookId, personaRef, clipsRef, windowRef, sessionRef, setWindowVersion, setIsPrefetching, noteAnswer,
   });
 
   const startClip = useCallback((seq: number, clip: CachedClip, offsetChars: number) => {
@@ -181,6 +183,7 @@ export const useSegmentPlayback = ({
       listeningService.listen(bookId, seq, personaRef.current).then((result) => {
         if (!live()) return;
         if (!result.ok) return; // the next fetchClip reports the limit when it is reached
+        noteAnswer(result.data);
         windowRef.current = result.data;
         setWindowVersion((v) => v + 1);
         void preloadAfter(seq, result.data, session, signal);
@@ -198,6 +201,7 @@ export const useSegmentPlayback = ({
         if (!live()) return;
         if (result.ok === false) return reachLimit(result.limit);
         const plan = result.data;
+        noteAnswer(plan);
         windowRef.current = plan;
         setWindowVersion((v) => v + 1);
 
@@ -248,7 +252,7 @@ export const useSegmentPlayback = ({
       }
       toast({ title: "Could not play this part", description: "Try again in a moment.", variant: "destructive" });
     }
-  }, [bookId, fetchClip, preloadAfter, reachLimit, setStatus, startClip, waitForText, waitUntilSettled]);
+  }, [bookId, fetchClip, noteAnswer, preloadAfter, reachLimit, setStatus, startClip, waitForText, waitUntilSettled]);
   runFromRef.current = runFrom;
 
   /** The seq to start from on a page: loads that page's text when it is not loaded yet. */
@@ -451,6 +455,7 @@ export const useSegmentPlayback = ({
     // Segment player only
     status,
     limit,
+    audioPaused,
     segments,
     currentSeq,
     playFrom,

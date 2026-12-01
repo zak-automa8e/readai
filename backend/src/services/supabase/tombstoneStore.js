@@ -29,6 +29,29 @@ class TombstoneStore {
     }
   }
 
+  /** Id of another book with the same PDF content that is not deleted; null when there is none. */
+  async findLiveBookWithContent(contentSha256, exceptBookId) {
+    const { data, error } = await this.adminClient
+      .from('books')
+      .select('id')
+      .eq('content_sha256', contentSha256)
+      .neq('id', exceptBookId)
+      .is('deleted_at', null)
+      .limit(1);
+    if (error) throw error;
+    return data.length ? data[0].id : null;
+  }
+
+  /** Makes another book the source of this content's extractions, so removing the old source row does not cascade them away. */
+  async repointExtractionSource(contentSha256, fromBookId, toBookId) {
+    const { error } = await this.adminClient
+      .from('book_extractions')
+      .update({ source_book_id: toBookId })
+      .eq('content_sha256', contentSha256)
+      .eq('source_book_id', fromBookId);
+    if (error) throw error;
+  }
+
   async getExtractionIdsByContent(contentSha256) {
     const { data, error } = await this.adminClient.from('book_extractions').select('id').eq('content_sha256', contentSha256);
     if (error) throw error;

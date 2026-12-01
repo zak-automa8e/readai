@@ -40,7 +40,10 @@ function buildError(path, response, detail) {
   const retryAfter = Number(response.headers?.get?.('retry-after'));
   if (retryAfter > 0) error.retryAfterMs = retryAfter * 1000;
   // A 402 means the key's spend limit is hit: an operator problem, not something a retry fixes
-  if (response.status === 402) error.nonRetriable = true;
+  if (response.status === 402) {
+    error.nonRetriable = true;
+    error.code = 'PROVIDER_OUT_OF_CREDIT';
+  }
   return error;
 }
 

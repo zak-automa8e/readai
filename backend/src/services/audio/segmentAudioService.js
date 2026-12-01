@@ -8,6 +8,7 @@ const pageCacheService = require('../pageCacheService');
 const voicePersonaService = require('../voicePersonaService');
 const { pcmToOggOpus } = require('./transcode');
 const { trimSilence } = require('./silence');
+const creditPause = require('./creditPause');
 
 /**
  * Content-addressed clip cache (spec §3, O12). A clip is identified by
@@ -126,7 +127,9 @@ async function ensureClips(items, voice, { bookId, userId = null, extractionId =
     voice_snapshot_sha256: voice.hash,
     voice_snapshot: voice.snapshot,
   })));
-  for (const item of todo.filter((i) => rows.get(i.segment.text_sha256)?.status === 'failed')) {
+  // While audio is paused for credit a failed clip stays failed and no retry round is queued
+  const paused = creditPause.isPaused();
+  for (const item of paused ? [] : todo.filter((i) => rows.get(i.segment.text_sha256)?.status === 'failed')) {
     // Before the job is enqueued: if the new job fails again it sets 'failed' after this
     await supabaseService.updateSegmentAudio(item.segment.text_sha256, voice.hash, { status: 'pending', error: null }, { onlyStatus: 'failed' });
   }
@@ -153,7 +156,7 @@ async function ensureClips(items, voice, { bookId, userId = null, extractionId =
   await supabaseService.enqueueJobs(fresh.map((item) => job(item, baseJobKey(voice.hash, item.segment.text_sha256))));
 
   const retries = [];
-  for (const item of todo) {
+  for (const item of paused ? [] : todo) {
     const base = existing.get(baseJobKey(voice.hash, item.segment.text_sha256));
     if (!base || ACTIVE_JOB.has(base.status)) continue;
     const rounds = await supabaseService.getJobsByKeyPrefix(`${base.idempotency_key}:retry`);
@@ -233,11 +236,18 @@ async function generate({ segmentId, textSha256, voiceHash, voiceSnapshot }) {
   }
 
   const startedAt = Date.now();
-  const spoken = await llm.synthesize({
-    text: segment.text,
-    baseVoice: voiceSnapshot.base_voice,
-    styleInstruction: voiceSnapshot.instructions,
-  });
+  let spoken;
+  try {
+    spoken = await llm.synthesize({
+      text: segment.text,
+      baseVoice: voiceSnapshot.base_voice,
+      styleInstruction: voiceSnapshot.instructions,
+    });
+  } catch (error) {
+    if (creditPause.isCreditError(error)) creditPause.trip(error);
+    throw error;
+  }
+  creditPause.clear();
   // The edge silence is paid for (usage.costUsd) but not stored: clips then play back to back
   const audio = trimSilence(spoken);
   // Duration from the stored PCM, before any transcoding

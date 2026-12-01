@@ -11,7 +11,8 @@ const supabaseService = require('../supabaseService');
  * conditional on still holding it.
  *
  * A handler is `{ run(job, ctx) → null | {requeue: {delayMs, payload}}, onFailed?(job, error) }`.
- * `requeue` puts the job back without spending an attempt (batch polling).
+ * `requeue` puts the job back without spending an attempt (batch polling). `isPaused()`, when present and
+ * true, makes the runner claim no jobs of that kind.
  */
 class JobRunner {
   constructor({ db = supabaseService, settings = config.jobs, workerId } = {}) {
@@ -58,7 +59,8 @@ class JobRunner {
     }
     this.ticking = true;
     try {
-      for (const [kind, { concurrency }] of this.handlers) {
+      for (const [kind, { handler, concurrency }] of this.handlers) {
+        if (handler.isPaused?.()) continue;
         const free = concurrency - this.active.get(kind);
         if (free <= 0) continue;
         const jobs = await this.db.claimJobs(this.workerId, [kind], free);

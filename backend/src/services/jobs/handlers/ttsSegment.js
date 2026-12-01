@@ -1,4 +1,5 @@
 const segmentAudioService = require('../../audio/segmentAudioService');
+const creditPause = require('../../audio/creditPause');
 
 /**
  * tts_segment jobs: generate one clip (text hash × voice snapshot hash). payload:
@@ -6,6 +7,9 @@ const segmentAudioService = require('../../audio/segmentAudioService');
  * A clip that is ready already ends the job without a provider call.
  */
 module.exports = {
+  // While the voice provider is out of credit the runner claims none of these
+  isPaused: () => creditPause.isPaused(),
+
   async run(job) {
     await segmentAudioService.generate(job.payload || {});
     return null;

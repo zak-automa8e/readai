@@ -1,4 +1,5 @@
 const pageCacheService = require('../services/pageCacheService');
+const pdfAccess = require('../services/pdfAccess');
 const logger = require('../utils/logger');
 
 const pageController = {
@@ -36,6 +37,8 @@ const pageController = {
       if (!resolvedMimeType) {
         resolvedMimeType = 'image/png';
       }
+
+      if (!(await pdfAccess.loadReadableBook(res, userId, bookId))) return undefined;
 
       logger.info('Processing page text request', { bookId, pageNumber, userId, forceRefresh });
 
@@ -79,6 +82,8 @@ const pageController = {
           error: 'bookId, pageNumber, and text are required'
         });
       }
+
+      if (!(await pdfAccess.loadReadableBook(res, userId, bookId))) return undefined;
 
       logger.info('Processing page audio request', { bookId, pageNumber, voicePersona, voicePersonaId, userId, forceRefresh });
 

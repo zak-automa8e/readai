@@ -35,6 +35,13 @@ async function removeFilesIn(bucket, paths) {
   }
 }
 
+/** Hands the content's extractions to another live book with the same PDF; they cascade from their source book row. */
+async function handOverExtractions(book) {
+  if (!book.content_sha256) return;
+  const twinId = await supabaseService.findLiveBookWithContent(book.content_sha256, book.id);
+  if (twinId) await supabaseService.repointExtractionSource(book.content_sha256, book.id, twinId);
+}
+
 /**
  * Deletes the extraction, its page text and the paragraph clips of a book's PDF content, unless another
  * book that is not deleted has the same content. A clip that another extraction's paragraph also uses stays.
@@ -43,6 +50,7 @@ async function removeContent(book) {
   const removed = { extractions: 0, clipRows: 0, clipFiles: 0, contentKept: false };
   if (!book.content_sha256) return removed;
   if (await supabaseService.countLiveBooksWithContent(book.content_sha256, book.id) > 0) {
+    await handOverExtractions(book);
     return { ...removed, contentKept: true };
   }
 
@@ -81,6 +89,7 @@ async function removePdf(book) {
  */
 async function deleteOwnedBook(book, userId) {
   if (!(await supabaseService.countOtherReaders(book.id, userId))) {
+    await handOverExtractions(book);
     await supabaseService.removeUserBook(userId, book.id);
     await supabaseService.deleteBook(book.id);
     return { fullyDeleted: true, tombstoned: false };

@@ -103,6 +103,7 @@ const config = {
     leaseRenewMs: 60000,          // claim_jobs treats a lease older than 5 minutes as abandoned
     retryBaseMs: 15000,           // run_after = now + 15 s × 2^attempts
     stopTimeoutMs: 8000,          // SIGTERM waits this long for running jobs, then hands them back
+    creditPauseMs: parseInt(process.env.JOBS_CREDIT_PAUSE_MS, 10) || 5 * 60 * 1000, // no TTS jobs are claimed this long after the provider reports it is out of credit
     concurrency: {
       extract_pages: parseInt(process.env.JOBS_EXTRACT_CONCURRENCY, 10) || 1,
       // Two parallel TTS calls showed no provider pressure (OpenRouter spike P6)

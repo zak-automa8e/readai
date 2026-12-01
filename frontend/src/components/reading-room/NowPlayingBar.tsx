@@ -21,6 +21,7 @@ import { Slider } from "../ui/slider";
 import { VoiceSelect } from "./VoiceSelect";
 import { usePlayback, useReadingRoom } from "./ReadingRoomContext";
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "./hooks/usePageFit";
+import { AUDIO_PAUSED_LABEL } from "./hooks/useAudioPauseNotice";
 import { BookProgressBar, formatTime } from "./BookProgressBar";
 import { VolumeControl } from "./VolumeControl";
 import { DailyPagesChip } from "./DailyPagesChip";
@@ -128,7 +129,9 @@ export const NowPlayingBar = ({ compact = false }: { compact?: boolean }) => {
     redoPage,
     handleSeek,
   } = playback;
-  const preparingLabel = segmentPlayer?.status === "waiting-text" ? "Waiting for this page's text" : "Preparing the audio";
+  const preparingLabel = segmentPlayer?.audioPaused
+    ? AUDIO_PAUSED_LABEL
+    : segmentPlayer?.status === "waiting-text" ? "Waiting for this page's text" : "Preparing the audio";
   // Read mode (spec O1): page turns and the view only
   const listening = playback.player !== "off";
   const isFullscreen = useIsFullscreen();

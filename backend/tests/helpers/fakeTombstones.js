@@ -9,6 +9,15 @@ function createFakeTombstones(state) {
     }),
     countLiveBooksWithContent: jest.fn(async (sha, exceptBookId) => [...state.books.values()]
       .filter((b) => b.content_sha256 === sha && b.id !== exceptBookId && live(b)).length),
+    findLiveBookWithContent: jest.fn(async (sha, exceptBookId) => {
+      const twin = [...state.books.values()].find((b) => b.content_sha256 === sha && b.id !== exceptBookId && live(b));
+      return twin ? twin.id : null;
+    }),
+    repointExtractionSource: jest.fn(async (sha, fromBookId, toBookId) => {
+      for (const e of state.extractions.values()) {
+        if (e.content_sha256 === sha && e.source_book_id === fromBookId) e.source_book_id = toBookId;
+      }
+    }),
     getExtractionIdsByContent: jest.fn(async (sha) => [...state.extractions.values()].filter((e) => e.content_sha256 === sha).map((e) => e.id)),
     getExclusiveSegmentHashes: jest.fn(async (extractionIds) => {
       const own = new Set(state.segments.filter((s) => extractionIds.includes(s.extraction_id)).map((s) => s.text_sha256));

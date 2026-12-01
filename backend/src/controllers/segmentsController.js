@@ -2,6 +2,7 @@ const supabaseService = require('../services/supabaseService');
 const extractionService = require('../services/extraction/extractionService');
 const segmentAudioService = require('../services/audio/segmentAudioService');
 const windowService = require('../services/audio/windowService');
+const creditPause = require('../services/audio/creditPause');
 const listenerSettings = require('../services/audio/listenerSettings');
 const bookModeService = require('../services/bookModeService');
 const jobRunner = require('../services/jobs/jobRunner');
@@ -153,7 +154,7 @@ const segmentsController = {
         pagesAhead,
       });
       if (result.enqueued || queued.length) jobRunner.wake();
-      return res.status(result.status).json(result.body);
+      return res.status(result.status).json({ ...result.body, ...creditPause.noticeFor(result.status === 200 ? result.body.items : []) });
     } catch (error) {
       logger.error('Error in listen:', error);
       return res.status(500).json({ error: 'LISTEN_FAILED', message: 'Failed to prepare the audio.' });
@@ -198,7 +199,7 @@ const segmentsController = {
 
       const result = await windowService.waitForClips({ segments, voiceHash: voiceKey, timeoutMs: timeoutSeconds * 1000, isAborted: () => aborted });
       if (aborted) return undefined;
-      return res.json({ voiceKey, ...result });
+      return res.json({ voiceKey, ...result, ...creditPause.noticeFor(result.items) });
     } catch (error) {
       logger.error('Error in waitForClips:', error);
       return res.status(500).json({ error: 'WAIT_FAILED', message: 'Failed to check the audio.' });
@@ -243,7 +244,7 @@ const segmentsController = {
         voicePersona: optionalString(req.query.voicePersona),
       });
       const result = await windowService.deliver({ userId, book, segment, voice });
-      return res.status(result.status).json(result.body);
+      return res.status(result.status).json({ ...result.body, ...creditPause.noticeFor(result.status === 200 ? [{ status: result.body.status }] : []) });
     } catch (error) {
       logger.error('Error in getSegmentAudio:', error);
       return res.status(500).json({ error: 'SEGMENT_AUDIO_FAILED', message: 'Failed to read the segment audio.' });

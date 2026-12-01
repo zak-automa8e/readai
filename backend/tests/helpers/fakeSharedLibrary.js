@@ -35,10 +35,15 @@ function createFakeSharedLibrary(state) {
     getSharerNames: jest.fn(async (userIds) => new Map(userIds
       .filter((id) => state.profiles.has(id))
       .map((id) => [id, publicName(state.profiles.get(id))]))),
-    // Deleting a book cascades to every reader's library row
+    // Deleting a book cascades to every reader's library row and to the extractions it is the source of
     deleteBook: jest.fn(async (bookId) => {
       state.books.delete(bookId);
       state.userBooks = state.userBooks.filter((row) => row.book_id !== bookId);
+      for (const [id, e] of state.extractions) {
+        if (e.source_book_id !== bookId) continue;
+        state.extractions.delete(id);
+        state.segments = state.segments.filter((s) => s.extraction_id !== id);
+      }
     }),
   };
 }

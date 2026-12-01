@@ -77,22 +77,31 @@ export interface PlanQuota {
 
 export type StopReason = "window" | "allowance" | "processing" | "end" | "scan_limit" | null;
 
+/** Sent while the voice provider is out of credit and clips are not being made; retry after the given seconds. */
+export interface AudioPause {
+  reason: "provider_credit";
+  retryAfterSeconds: number;
+}
+
 export interface ListenWindow extends PlanQuota {
   voiceKey: string;
   estimatedSeconds: number;
   stopReason: StopReason;
   items: ListenItem[];
   skippedSeqs: number[];
+  audioPause?: AudioPause;
 }
 
 export interface ClipWait {
   voiceKey: string;
   items: ListenItem[];
   timedOut: boolean;
+  audioPause?: AudioPause;
 }
 
 /** A ready clip also carries today's count after its pages were counted. */
 export interface Clip extends Partial<PlanQuota> {
+  audioPause?: AudioPause;
   status: ClipStatus;
   audioUrl?: string;
   durationSeconds?: number;
