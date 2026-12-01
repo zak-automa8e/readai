@@ -1,14 +1,9 @@
-import { useBooks } from "@/contexts/BooksContext";
-import { ReadingRoomProvider } from "@/components/reading-room/ReadingRoomContext";
-import { ReadingRoom } from "@/components/reading-room/ReadingRoom";
+import { ReaderSlot } from "@/components/reading-room/PlaybackHost";
+import { useBookFromUrl } from "@/components/reading-room/hooks/useBookFromUrl";
 
 export default function Index() {
-  const { currentBook } = useBooks();
-
-  // Keyed by book so page, playback and pane state never carry over from another book.
-  return (
-    <ReadingRoomProvider key={currentBook?.id ?? "none"}>
-      <ReadingRoom />
-    </ReadingRoomProvider>
-  );
+  // The open book lives in the address (?book=), so a reload reopens it; no book → Library.
+  // The room itself is mounted by PlaybackHost and drawn into this slot.
+  useBookFromUrl();
+  return <ReaderSlot />;
 }

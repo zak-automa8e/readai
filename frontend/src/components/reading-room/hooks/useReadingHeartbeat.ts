@@ -27,6 +27,8 @@ interface Options {
   page: number;
   /** Audio is playing, in either player. Counts with the tab hidden. */
   playing: boolean;
+  /** The reader is on screen. Off it (mini player) only audio counts: browsing is not reading. */
+  onReader?: boolean;
 }
 
 /**
@@ -34,9 +36,9 @@ interface Options {
  * active, when they become active, and as the tab is hidden or left. Silent: a failure is logged
  * once at debug level; a 403 stops pinging for that book.
  */
-export function useReadingHeartbeat({ bookId, mode, page, playing }: Options) {
-  const latest = useRef({ bookId, mode, page, playing });
-  latest.current = { bookId, mode, page, playing };
+export function useReadingHeartbeat({ bookId, mode, page, playing, onReader = true }: Options) {
+  const latest = useRef({ bookId, mode, page, playing, onReader });
+  latest.current = { bookId, mode, page, playing, onReader };
 
   const lastActivityRef = useRef(Date.now());
   const lastPingRef = useRef(0);
@@ -49,7 +51,8 @@ export function useReadingHeartbeat({ bookId, mode, page, playing }: Options) {
   const warnedRef = useRef(false);
 
   const recentlyActive = useCallback(
-    () => latest.current.playing || Date.now() - lastActivityRef.current < ACTIVE_WINDOW_MS,
+    () =>
+      latest.current.playing || (latest.current.onReader && Date.now() - lastActivityRef.current < ACTIVE_WINDOW_MS),
     []
   );
   const isActive = useCallback(() => document.visibilityState === "visible" ? recentlyActive() : latest.current.playing, [recentlyActive]);
@@ -106,6 +109,7 @@ export function useReadingHeartbeat({ bookId, mode, page, playing }: Options) {
 
   // The reader did something. Coming back after a pause pings at once, marked as resumed so the pause is not counted.
   const markActive = useCallback(() => {
+    if (!latest.current.onReader) return;
     const wasActive = isActive();
     lastActivityRef.current = Date.now();
     if (!wasActive) sendLatest({ resumed: true });
@@ -118,11 +122,11 @@ export function useReadingHeartbeat({ bookId, mode, page, playing }: Options) {
     return () => ACTIVITY_EVENTS.forEach((type) => document.removeEventListener(type, markActive, options));
   }, [markActive]);
 
-  // A page turn is activity too
+  // A page turn is activity too, and so is coming back to the reader
   useEffect(() => {
     pageSeenRef.current = page;
     markActive();
-  }, [page, markActive]);
+  }, [page, onReader, markActive]);
 
   // Audio starting or stopping: report the stretch so far, even in a hidden tab
   const wasPlayingRef = useRef(playing);

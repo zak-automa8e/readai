@@ -21,7 +21,7 @@ import { Slider } from "../ui/slider";
 import { VoiceSelect } from "./VoiceSelect";
 import { usePlayback, useReadingRoom } from "./ReadingRoomContext";
 import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "./hooks/usePageFit";
-import { AUDIO_PAUSED_LABEL } from "./hooks/useAudioPauseNotice";
+import { usePlayControl } from "./usePlayControl";
 import { BookProgressBar, formatTime } from "./BookProgressBar";
 import { VolumeControl } from "./VolumeControl";
 import { DailyPagesChip } from "./DailyPagesChip";
@@ -111,10 +111,10 @@ const PageJump = ({
 export const NowPlayingBar = ({ compact = false }: { compact?: boolean }) => {
   const { pageNumber, numPages, goToPage, fitMode, setFitMode, zoomScale, setZoomScale, roomRef } = useReadingRoom();
   const playback = usePlayback();
+  const playControl = usePlayControl();
   // The segment player steps by paragraph and has no auto-play or redo-page
   const segmentPlayer = playback.kind === "segments" ? playback : null;
   const {
-    isPlaying,
     isReading,
     isLoadingPersonas,
     audioDuration,
@@ -123,15 +123,11 @@ export const NowPlayingBar = ({ compact = false }: { compact?: boolean }) => {
     autoPlayEnabled,
     setAutoPlayEnabled,
     isPrefetching,
-    handleReadPage,
     handlePrevPage,
     handleNextPage,
     redoPage,
     handleSeek,
   } = playback;
-  const preparingLabel = segmentPlayer?.audioPaused
-    ? AUDIO_PAUSED_LABEL
-    : segmentPlayer?.status === "waiting-text" ? "Waiting for this page's text" : "Preparing the audio";
   // Read mode (spec O1): page turns and the view only
   const listening = playback.player !== "off";
   const isFullscreen = useIsFullscreen();
@@ -212,14 +208,14 @@ export const NowPlayingBar = ({ compact = false }: { compact?: boolean }) => {
               variant="ghost"
               size="icon"
               className="h-9 w-9"
-              onClick={() => handleReadPage(false)}
-              disabled={isReading || isLoadingPersonas || playback.player === "pending"}
-              aria-label={isReading ? preparingLabel : isPlaying ? "Pause" : "Play"}
-              title={isReading ? preparingLabel : undefined}
+              onClick={playControl.toggle}
+              disabled={playControl.disabled}
+              aria-label={playControl.label}
+              title={isReading ? playControl.preparingLabel : undefined}
             >
               {isReading ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
-              ) : isPlaying ? (
+              ) : playControl.isPlaying ? (
                 <Pause className="h-4 w-4" />
               ) : (
                 <Play className="h-4 w-4" />

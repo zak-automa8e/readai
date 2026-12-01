@@ -12,12 +12,13 @@ export type PdfUnavailable = "private" | "failed" | null;
  */
 export const PDF_OPTIONS = { disableRange: true, disableStream: true } as const;
 
-export const usePdfDocument = (currentBook: Book | null, onLoaded: () => void) => {
+export const usePdfDocument = (currentBook: Book | null, onLoaded: () => void, onReader = true) => {
   const [numPages, setNumPages] = useState<number | null>(null);
   const [pdfUrl, setPdfUrl] = useState<string | null>(null);
   const [unavailable, setUnavailable] = useState<PdfUnavailable>(null);
   const [attempt, setAttempt] = useState(0);
   const retried = useRef(false);
+  const leftReader = useRef(false);
 
   const bookId = currentBook?.id;
   const hasPdf = currentBook?.has_pdf;
@@ -27,6 +28,18 @@ export const usePdfDocument = (currentBook: Book | null, onLoaded: () => void) =
     retried.current = false;
     setAttempt(0);
   }, [bookId]);
+
+  // Back from the mini player: the link may have expired while the book played, so ask for a fresh one
+  useEffect(() => {
+    if (!onReader) {
+      leftReader.current = true;
+    } else if (leftReader.current) {
+      leftReader.current = false;
+      retried.current = false;
+      setPdfUrl(null);
+      setAttempt((n) => n + 1);
+    }
+  }, [onReader]);
 
   useEffect(() => {
     setUnavailable(null);

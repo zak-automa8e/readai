@@ -2,8 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import type { DocumentProps } from "react-pdf";
 import { useBooks, type Book } from "@/contexts/BooksContext";
 import { useVoiceChoice } from "./hooks/useVoiceChoice";
-import { useBookFromUrl } from "./hooks/useBookFromUrl";
 import { usePdfDocument, type PdfUnavailable } from "./hooks/usePdfDocument";
+import { useCarriedPdf } from "./hooks/useCarriedPdf";
+import { usePlaybackHost } from "./playbackHostContext";
 import { usePageAudio } from "./hooks/usePageAudio";
 import { useSegmentPlayback } from "./hooks/useSegmentPlayback";
 import { useBookProcessing, type PlayerKind } from "./hooks/useBookProcessing";
@@ -13,6 +14,8 @@ import { listeningService } from "@/services/listeningService";
 import { loadPosition, storePosition } from "./readingPosition";
 
 const SAVE_POSITION_MS = 2000;
+/** Stands in for the page element while the reader is closed. */
+const CARRIED_PAGE_REF = { current: {} as HTMLDivElement };
 import { usePaneLayout, type PaneLayout } from "./hooks/usePaneLayout";
 import { useViewPrefs } from "./hooks/usePageFit";
 import { copyCanvas, renderPageToCanvas } from "./pageCapture";
@@ -63,6 +66,8 @@ const PlaybackContext = createContext<PlaybackValue | undefined>(undefined);
 
 export const ReadingRoomProvider = ({ children }: { children: ReactNode }) => {
   const { currentBook, setCurrentBook, setBookMode } = useBooks();
+  // Off the reader (mini player) the canvas, panes and page element do not exist
+  const { onReader, reportPlaying } = usePlaybackHost();
 
   const [pageNumber, setPageNumber] = useState(1);
   const [resumeSeq, setResumeSeq] = useState<number | null>(null);
@@ -80,10 +85,13 @@ export const ReadingRoomProvider = ({ children }: { children: ReactNode }) => {
   const voice = useVoiceChoice();
 
   // The canvas pane re-measures itself (ResizeObserver), so there is nothing to do on load here.
-  const { pdfUrl, numPages, unavailable: pdfUnavailable, onDocumentLoadSuccess, onDocumentLoadError } = usePdfDocument(currentBook, () => {});
+  const { pdfUrl, numPages, unavailable: pdfUnavailable, onDocumentLoadSuccess, onDocumentLoadError } = usePdfDocument(currentBook, () => {}, onReader);
 
-  // The open book lives in the address (?book=), so a reload reopens it; no book → Library
-  useBookFromUrl();
+  // The reader's PDF is destroyed with its canvas; a stale one must not outlive it
+  useEffect(() => {
+    if (!onReader) setPdf(null);
+  }, [onReader]);
+  const carriedPdf = useCarriedPdf(currentBook, onReader);
 
   // Reopen a book where the reader left it
   const bookId = currentBook?.id;
@@ -111,9 +119,10 @@ export const ReadingRoomProvider = ({ children }: { children: ReactNode }) => {
   // Text extraction gets the page drawn straight from pdf.js at a fixed width, not the on-screen
   // canvas: that one follows pane width and zoom, can be mid-redraw, and sits under a text layer.
   const capturePage = async (): Promise<HTMLCanvasElement | null> => {
-    if (pdf) {
+    const source = onReader ? pdf : await carriedPdf().catch(() => null);
+    if (source) {
       try {
-        const canvas = await renderPageToCanvas(pdf, pageNumber);
+        const canvas = await renderPageToCanvas(source, pageNumber);
         if (canvas) return canvas;
       } catch (error) {
         console.warn("Capture: direct render failed for page", pageNumber, error);
@@ -146,7 +155,8 @@ export const ReadingRoomProvider = ({ children }: { children: ReactNode }) => {
     activePersonaId: voice.activePersonaId,
     activePersonaIdRef: voice.activePersonaIdRef,
     isLoadingPersonas: voice.isLoadingPersonas,
-    pageRef,
+    // The page player only checks that a page is on screen; capture renders from pdf.js
+    pageRef: onReader ? pageRef : CARRIED_PAGE_REF,
     capturePage,
   });
 
@@ -212,7 +222,14 @@ export const ReadingRoomProvider = ({ children }: { children: ReactNode }) => {
     player === "legacy" || player === "off" ? { ...pageAudio, kind: "legacy" } : segmentAudio;
 
   // Reading and listening time, for whichever player is in use
-  useReadingHeartbeat({ bookId, mode, page: pageNumber, playing: audio.isPlaying });
+  useReadingHeartbeat({ bookId, mode, page: pageNumber, playing: audio.isPlaying, onReader });
+
+  // Leaving the reader keeps the room (and the mini player) only while audio plays or is being prepared
+  const carryOnLeave = audio.isPlaying || audio.isReading;
+  useEffect(() => {
+    reportPlaying(carryOnLeave);
+    return () => reportPlaying(false);
+  }, [carryOnLeave, reportPlaying]);
 
   const { prefetchPageRef } = pageAudio;
   const prefetchPageNumber = player === "legacy" ? pageAudio.prefetchPageNumber : null;

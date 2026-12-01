@@ -11,6 +11,7 @@ import PDFTest from "@/pages/PDFTest";
 import { AppLayout } from "@/components/layouts/AppLayout";
 import { ReadingLayout } from "@/components/layouts/ReadingLayout";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
+import { PlaybackHost } from "@/components/reading-room/PlaybackHost";
 
 export const AppRouter = () => {
   const location = useLocation();
@@ -22,32 +23,30 @@ export const AppRouter = () => {
     return <PDFTest />;
   }
 
-  if (isReading) {
-    return (
-      <ProtectedRoute>
-        <ReadingLayout>
-          <Index />
-        </ReadingLayout>
-      </ProtectedRoute>
-    );
-  }
-
   return (
     <ProtectedRoute>
-      <AppLayout>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/library" element={<Library />} />
-          <Route path="/discover" element={<Discover />} />
-          <Route path="/voices" element={<VoiceStudio />} />
-          <Route path="/settings" element={<Settings />} />
-          <Route path="/analytics" element={<Analytics />} />
-          <Route path="/pdf-test" element={<PDFTest />} />
-          {/* Fallback for unknown routes */}
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </AppLayout>
+      <PlaybackHost>
+        {isReading ? (
+          <ReadingLayout>
+            <Index />
+          </ReadingLayout>
+        ) : (
+          <AppLayout>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/library" element={<Library />} />
+              <Route path="/discover" element={<Discover />} />
+              <Route path="/voices" element={<VoiceStudio />} />
+              <Route path="/settings" element={<Settings />} />
+              <Route path="/analytics" element={<Analytics />} />
+              <Route path="/pdf-test" element={<PDFTest />} />
+              {/* Fallback for unknown routes */}
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </AppLayout>
+        )}
+      </PlaybackHost>
     </ProtectedRoute>
   );
 };
