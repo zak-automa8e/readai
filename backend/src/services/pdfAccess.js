@@ -8,8 +8,12 @@ const supabaseService = require('./supabaseService');
 
 const isPublic = (book) => book.visibility === 'public';
 
-/** 'ok', or why not: 'private' = the reader has it in their library but the owner made it private. */
+/**
+ * 'ok', or why not: 'deleted' = the uploader deleted the book (nobody opens it, not even the uploader);
+ * 'private' = the reader has it in their library but the owner made it private.
+ */
 async function readAccess(userId, book) {
+  if (book.deleted_at) return 'deleted';
   if (book.user_id === userId) return 'ok';
   const inLibrary = Boolean(await supabaseService.getUserBook(userId, book.id));
   if (!inLibrary) return 'forbidden';
@@ -19,9 +23,11 @@ async function readAccess(userId, book) {
 /** Sends the 403 for a refused read and returns true; false when the reader may open the book. */
 function refuseRead(res, access) {
   if (access === 'ok') return false;
-  const body = access === 'private'
-    ? { error: 'BOOK_PRIVATE', message: 'The owner made this book private.' }
-    : { error: 'FORBIDDEN', message: 'Access denied to this book' };
+  const bodies = {
+    deleted: { error: 'BOOK_DELETED', message: 'The uploader deleted this book.' },
+    private: { error: 'BOOK_PRIVATE', message: 'The owner made this book private.' },
+  };
+  const body = bodies[access] || { error: 'FORBIDDEN', message: 'Access denied to this book' };
   res.status(403).json(body);
   return true;
 }
@@ -34,6 +40,13 @@ async function loadReadableBook(res, userId, bookId) {
     return null;
   }
   return refuseRead(res, await readAccess(userId, book)) ? null : book;
+}
+
+/** Why a library book is greyed for this reader: null, 'private' or 'deleted'. A reader's own books are always available. */
+function unavailableFor(userId, book) {
+  if (book.user_id === userId) return null;
+  if (book.deleted_at) return 'deleted';
+  return isPublic(book) ? null : 'private';
 }
 
 const canDownload = (userId, book) => book.user_id === userId;
@@ -56,4 +69,4 @@ async function linkFor(book, { download = false } = {}) {
   return null;
 }
 
-module.exports = { readAccess, refuseRead, loadReadableBook, canDownload, hasPdf, linkFor };
+module.exports = { readAccess, refuseRead, loadReadableBook, unavailableFor, canDownload, hasPdf, linkFor };

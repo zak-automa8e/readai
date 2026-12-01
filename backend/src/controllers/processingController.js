@@ -19,7 +19,8 @@ async function loadBook(req, res) {
     res.status(403).json({ error: 'FORBIDDEN', message: 'Access denied to this book' });
     return null;
   }
-  return supabaseService.getBookById(bookId);
+  const book = await supabaseService.getBookById(bookId);
+  return pdfAccess.refuseRead(res, book.deleted_at ? 'deleted' : 'ok') ? null : book;
 }
 
 const processingController = {

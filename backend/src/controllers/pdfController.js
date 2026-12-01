@@ -17,6 +17,7 @@ const pdfController = {
       if (!book) return res.status(404).json({ error: 'NOT_FOUND', message: 'Book not found' });
 
       const access = await pdfAccess.readAccess(userId, book);
+      if (access === 'deleted') return pdfAccess.refuseRead(res, access);
       if (access === 'private') {
         return res.status(403).json({ error: 'PDF_PRIVATE', message: 'The owner made this book private.' });
       }

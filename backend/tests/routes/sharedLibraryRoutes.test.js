@@ -145,12 +145,12 @@ describe('DELETE /api/books/:bookId', () => {
     expect((await as('reader').get('/api/books/library')).body.books).toEqual([]);
   });
 
-  it('the owner deleting the book removes it for every reader', async () => {
+  it('the owner deleting the book leaves the reader a deleted card (unavailableBooksRoutes covers the details)', async () => {
     const res = await remove('owner');
 
-    expect(res.body.fullyDeleted).toBe(true);
-    expect(db.state.books.has(BOOK)).toBe(false);
-    expect(db.state.userBooks).toEqual([]);
+    expect(res.body).toMatchObject({ fullyDeleted: false, tombstoned: true });
+    expect(db.state.userBooks.map((u) => u.user_id)).toEqual(['reader']);
+    expect((await as('reader').get('/api/books/library')).body.books[0].unavailable).toBe('deleted');
   });
 
   it('making the book private keeps it in the reader library', async () => {

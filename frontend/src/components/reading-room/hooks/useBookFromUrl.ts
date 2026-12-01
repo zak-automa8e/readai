@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useBooks } from "@/contexts/BooksContext";
+import { UNAVAILABLE_MESSAGES } from "@/contexts/libraryBook";
+import { toast } from "@/hooks/use-toast";
 
 /** The reader's address for one book; a reload or a copied link reopens it. */
 export const readPath = (bookId: string) => `/read?book=${encodeURIComponent(bookId)}`;
@@ -11,6 +13,7 @@ export const readPath = (bookId: string) => `/read?book=${encodeURIComponent(boo
  * - The address names a book that is not open (a reload): it is reopened from the library once
  *   the library has loaded.
  * - Nothing to open, or the book is not in the library: back to the Library.
+ * - The book is in the library but the uploader made it private or deleted it: back to the Library with a toast.
  */
 export function useBookFromUrl() {
   const { currentBook, setCurrentBook, books, libraryLoaded } = useBooks();
@@ -29,7 +32,10 @@ export function useBookFromUrl() {
     }
     if (!libraryLoaded) return;
     const book = books.find((b) => b.id === wanted);
-    if (book) setCurrentBook(book);
+    if (book?.unavailable) {
+      toast({ title: UNAVAILABLE_MESSAGES[book.unavailable], description: "You can remove it from your library." });
+      navigate("/library", { replace: true });
+    } else if (book) setCurrentBook(book);
     else navigate("/library", { replace: true });
   }, [currentBook, wanted, books, libraryLoaded, setCurrentBook, setParams, navigate]);
 }

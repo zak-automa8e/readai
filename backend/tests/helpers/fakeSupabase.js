@@ -330,6 +330,7 @@ function createFakeSupabase() {
       state.dailyUsage.push({ user_id: userId, usage_date: state.today, book_id: bookId, page_number: page, voice_hash: voiceHash });
       return out(true, true, used + 1);
     }),
+    ...require('./fakeTombstones')(state), // last: its findAccessibleBookByContent skips deleted books
   };
 
   fake.reset();

@@ -13,7 +13,7 @@ const publicName = (name) => (name ? String(name).split('@')[0] : null);
 /** Public books for Discover. Mixed into SupabaseService (../supabaseService.js); methods run on that instance. */
 class DiscoverStore {
   _publicBooksQuery({ search, category }, columns = BOOK_COLUMNS) {
-    let query = this.adminClient.from('books').select(columns).eq('visibility', 'public');
+    let query = this.adminClient.from('books').select(columns).eq('visibility', 'public').is('deleted_at', null);
     if (category) query = query.eq('category', category);
     if (search) query = query.or(searchFilter(search));
     return query;
@@ -92,7 +92,7 @@ class DiscoverStore {
   /** One public book in the same shape, or null when it does not exist or is private. */
   async getPublicBook(bookId) {
     try {
-      const { data, error } = await this.adminClient.from('books').select(BOOK_COLUMNS).eq('id', bookId).eq('visibility', 'public').maybeSingle();
+      const { data, error } = await this.adminClient.from('books').select(BOOK_COLUMNS).eq('id', bookId).eq('visibility', 'public').is('deleted_at', null).maybeSingle();
       if (error && error.code !== '22P02') throw error; // 22P02 = not a uuid, so no such book
       if (!data) return null;
       return (await this._decoratePublicBooks([data]))[0];

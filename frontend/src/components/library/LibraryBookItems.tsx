@@ -4,6 +4,8 @@ import { Trash2, Pencil, FileText, Share2, Headphones, Download, Globe, BookMinu
 import type { Book } from "@/contexts/BooksContext";
 import { toast } from "@/hooks/use-toast";
 import { listeningService } from "@/services/listeningService";
+import { UNAVAILABLE_MESSAGES } from "@/contexts/libraryBook";
+import { cn } from "@/lib/utils";
 
 /** Only the owner downloads the PDF (sharing spec S6): a short-lived link that saves the file. */
 const DownloadButton = ({ book }: { book: Book }) =>
@@ -44,11 +46,19 @@ const PublicMark = ({ book }: { book: Book }) =>
     <Globe className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="Shared publicly" role="img" />
   ) : null;
 
-/** A book another reader owns says who shared it (sharing spec story 3). */
+/**
+ * A book another reader owns says who shared it (sharing spec story 3); once the uploader made it private
+ * or deleted it, the card says that instead (story 3b).
+ */
 const SharedBy = ({ book }: { book: Book }) =>
   book.is_owner ? null : (
-    <p className="text-xs text-muted-foreground mb-1 line-clamp-1">Shared by {book.shared_by ?? "another reader"}</p>
+    <p className="text-xs text-muted-foreground mb-1 line-clamp-2">
+      {book.unavailable ? UNAVAILABLE_MESSAGES[book.unavailable] : `Shared by ${book.shared_by ?? "another reader"}`}
+    </p>
   );
+
+/** Greys a card whose book cannot be opened: faded text and a grayscale cover. */
+const dim = (book: Book) => (book.unavailable ? "opacity-60" : "");
 
 interface BookItemProps {
   book: Book;
@@ -93,10 +103,13 @@ const BookActions = ({ book, loading, onEdit, onDelete, onShare }: Omit<BookItem
 /** One book in the library's grid view. */
 export const BookGridCard = ({ book, loading, onOpen, onEdit, onDelete, onShare }: BookItemProps & { loading: boolean }) => (
   <Card
-    className="shadow-none p-4 flex flex-col relative cursor-pointer transition-colors hover:border-primary/40 group"
-    onClick={onOpen}
+    className={cn(
+      "shadow-none p-4 flex flex-col relative group",
+      book.unavailable ? "cursor-default" : "cursor-pointer transition-colors hover:border-primary/40",
+    )}
+    onClick={book.unavailable ? undefined : onOpen}
   >
-    <div className="aspect-[3/4] bg-muted mb-4 rounded-sm overflow-hidden">
+    <div className={cn("aspect-[3/4] bg-muted mb-4 rounded-sm overflow-hidden", book.unavailable && "grayscale opacity-60")}>
       {(() => {
         const coverSrc = book.thumbnail_url || book.coverUrl || book.defaultCover;
         return coverSrc ? (
@@ -111,7 +124,7 @@ export const BookGridCard = ({ book, loading, onOpen, onEdit, onDelete, onShare 
       })()}
     </div>
 
-    <div className="flex-1">
+    <div className={cn("flex-1", dim(book))}>
       <h3 className="font-serif font-medium mb-1 line-clamp-2 text-base leading-tight">{book.title}</h3>
       {book.author && (
         <p className="text-xs text-muted-foreground mb-2 line-clamp-1">{book.author}</p>
@@ -124,7 +137,7 @@ export const BookGridCard = ({ book, loading, onOpen, onEdit, onDelete, onShare 
       </p>
     </div>
 
-    <div className="absolute bottom-2 end-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+    <div className={cn("absolute bottom-2 end-2 flex gap-1 transition-opacity", !book.unavailable && "opacity-0 group-hover:opacity-100")}>
       <BookActions book={book} loading={loading} onEdit={onEdit} onDelete={onDelete} onShare={onShare} />
     </div>
   </Card>
@@ -133,12 +146,12 @@ export const BookGridCard = ({ book, loading, onOpen, onEdit, onDelete, onShare 
 /** One book in the library's list view. */
 export const BookListRow = ({ book, onOpen, onEdit, onDelete, onShare }: BookItemProps) => (
   <Card
-    className="shadow-none p-4 hover:bg-accent/50 transition-colors cursor-pointer"
-    onClick={onOpen}
+    className={cn("shadow-none p-4", book.unavailable ? "cursor-default" : "hover:bg-accent/50 transition-colors cursor-pointer")}
+    onClick={book.unavailable ? undefined : onOpen}
   >
     <div className="flex items-center gap-4">
       <div className="flex-shrink-0">
-        <div className="w-12 h-16 bg-muted rounded-sm flex items-center justify-center">
+        <div className={cn("w-12 h-16 bg-muted rounded-sm flex items-center justify-center", book.unavailable && "grayscale opacity-60")}>
           {(book.coverUrl || book.defaultCover || book.thumbnail_url) ? (
             <img
               src={book.thumbnail_url || book.coverUrl || book.defaultCover}
@@ -153,7 +166,7 @@ export const BookListRow = ({ book, onOpen, onEdit, onDelete, onShare }: BookIte
 
       <div className="flex-1 min-w-0">
         <div className="flex items-start justify-between">
-          <div className="flex-1 min-w-0">
+          <div className={cn("flex-1 min-w-0", dim(book))}>
             <h3 className="font-serif font-medium text-foreground line-clamp-2 text-base leading-tight">
               {book.title}
             </h3>

@@ -69,6 +69,7 @@ class ListeningStore {
       .select('*')
       .eq('content_sha256', contentSha256)
       .eq('user_id', userId)
+      .is('deleted_at', null)
       .order('created_at', { ascending: true })
       .limit(1);
     if (ownError) throw ownError;
@@ -79,6 +80,7 @@ class ListeningStore {
       .select('book_id, books!inner(content_sha256)')
       .eq('user_id', userId)
       .eq('books.content_sha256', contentSha256)
+      .is('books.deleted_at', null)
       .limit(1);
     if (error) throw error;
     return refs.length ? this.getBookById(refs[0].book_id) : null;

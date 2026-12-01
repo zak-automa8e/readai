@@ -5,10 +5,11 @@ const MAX_NOTE_LENGTH = 500;
 const REVIEW_PAGE_SIZE = 10;
 const REPORT_REASONS = new Set(['copyright', 'inappropriate', 'broken', 'other']);
 
-/** The book row, or null when there is no such book (or the id is not a uuid). */
+/** The book row, or null when there is no such book (or the id is not a uuid) or the uploader deleted it. */
 async function findBook(bookId) {
   try {
-    return await supabaseService.getBookById(bookId);
+    const book = await supabaseService.getBookById(bookId);
+    return book.deleted_at ? null : book;
   } catch (error) {
     if (error.code === 'PGRST116' || error.code === '22P02') return null;
     throw error;

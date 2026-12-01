@@ -32,7 +32,7 @@ const Dashboard = () => {
   };
 
   const handleBookClick = (book: Book) => {
-    setCurrentBook(book);
+    if (!book.unavailable) setCurrentBook(book); // a greyed book is sent back to the Library with a toast
     navigate(readPath(book.id));
   };
 

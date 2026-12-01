@@ -4,6 +4,8 @@ const logger = require('../utils/logger');
 const { v4: uuidv4 } = require('uuid');
 const ThumbnailService = require('../services/thumbnailService');
 const bookModeService = require('../services/bookModeService');
+const bookRemovalService = require('../services/bookRemovalService');
+const pdfAccess = require('../services/pdfAccess');
 
 // Read unless Listen was chosen at upload (spec O1)
 const uploadMode = (mode) => (bookModeService.isMode(mode) ? mode : 'read');
@@ -22,7 +24,12 @@ const getUserLibrary = async (req, res) => {
     );
     const books = rows.map((row) => {
       const isOwner = row.books?.user_id === userId;
-      return { ...row, isOwner, sharedBy: isOwner ? null : names.get(row.books?.user_id) || null };
+      return {
+        ...row,
+        isOwner,
+        sharedBy: isOwner ? null : names.get(row.books?.user_id) || null,
+        unavailable: row.books ? pdfAccess.unavailableFor(userId, row.books) : null,
+      };
     });
 
     res.json({
@@ -118,6 +125,7 @@ const addToLibrary = async (req, res) => {
       if (error.code === 'PGRST116') return res.status(404).json({ error: 'Book not found' });
       throw error;
     }
+    if (book.deleted_at) return res.status(404).json({ error: 'Book not found' });
     if (book.visibility !== 'public' && book.user_id !== userId) {
       return res.status(403).json({ error: 'This book is not shared' });
     }
@@ -347,25 +355,16 @@ const deleteBookOrRemoveFromLibrary = async (req, res) => {
     const userId = req.user.id;
     const { bookId } = req.params;
 
-    // Remove user_books row for this user/book
-    const { data: userBook, error: userBookErr } = await supabaseService.adminClient
-      .from('user_books')
-      .delete()
-      .eq('user_id', userId)
-      .eq('book_id', bookId);
-    if (userBookErr) throw userBookErr;
-
-    // Sharing S1: the owner deleting a book removes it for every reader; a reader only drops their own row
-    let fullyDeleted = false;
+    // Sharing story 3b: an owner deleting a book readers still hold leaves them a greyed tombstone;
+    // a reader (or the owner of a tombstone) only drops their own row
     const book = await supabaseService.getBookById(bookId).catch(() => null);
-    if (book && book.user_id === userId) {
-      await supabaseService.deleteBook(bookId);
-      fullyDeleted = true;
-      // Optional: clean up storage files (PDF, thumbnail)
-      // Not implemented here for brevity
+    if (book && book.user_id === userId && !book.deleted_at) {
+      const outcome = await bookRemovalService.deleteOwnedBook(book, userId);
+      return res.json({ success: true, removedFromLibrary: true, ...outcome });
     }
 
-    res.json({ success: true, removedFromLibrary: true, fullyDeleted });
+    await supabaseService.removeUserBook(userId, bookId);
+    res.json({ success: true, removedFromLibrary: true, fullyDeleted: false });
   } catch (error) {
     logger.error('Error deleting/removing book:', error);
     res.status(500).json({ error: 'Failed to delete or remove book' });

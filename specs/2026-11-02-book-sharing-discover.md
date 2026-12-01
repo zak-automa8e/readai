@@ -171,3 +171,27 @@ Order 0 → 1 → 2 → 3 → 4 → 5; stories 0 and 1 carry the access fixes, s
   after the access check, but a handed-out URL does not expire. Signed audio URLs would be their own story.
 - Cover thumbnails stay public (they are shown on Discover).
 - Chosen-people sharing (`books.shared_with`) and a review queue for reports stay out of scope (O14).
+
+## 6. Story 3b — unavailable shared books stay greyed (built 2026-11-29)
+
+Owner decision, replacing S1's "deleting removes it for everyone": only readers who added the book keep a greyed card.
+Discover never shows one; a private or deleted book is simply not listed.
+
+- Migration `20261129_01_book_tombstones.sql` adds `books.deleted_at` (**apply at or before the code**: the library and
+  Discover queries now select/filter it).
+- Owner deletes (`bookRemovalService.deleteOwnedBook`): no other `user_books` row, then the book is deleted fully as before.
+  Otherwise a tombstone: the book's extraction content goes first (`book_extractions` and, by cascade, segments and jobs,
+  plus `page_text` of the extraction, the paragraph clips in `segment_audio` and their files in `readai-media`), then the
+  PDF (`readai-pdfs/<pdf_path>`, or a legacy `readai-media/pdfs/...` file), then the row is flagged (`deleted_at`,
+  `visibility='private'`, `pdf_path`/`pdf_url` null) and the owner's own `user_books` row is removed. Title, author,
+  description, cover and the readers' rows, notes and progress stay. A failure before the flag leaves the book intact and retryable.
+- Clips: only those whose paragraph hash no other extraction's segment carries; all content is kept while another
+  non-deleted book has the same `content_sha256`. Legacy per-page audio and `page_text` of books from before extraction are left in place.
+- `pdfAccess.readAccess` returns `'deleted'` first (the uploader too): 403 `BOOK_DELETED`, "The uploader deleted this book." on
+  segments, listen, process, processing, mode, pdf, clip audio and chat upload. Rating, report, add-to-library and
+  re-sharing a deleted book are 404; Discover list/detail filter `deleted_at is null`; `findAccessibleBookByContent` skips tombstones.
+- `GET /books/library` items carry `unavailable: null | 'private' | 'deleted'` (never for the caller's own books). Making a book
+  public again clears `'private'` with no extra code.
+- Library card (grid and list): faded, grayscale cover, "The uploader made this book private" / "The uploader deleted this book"
+  in place of the sharer line, no open on click, only Remove from library. `/read?book=<id>` of such a book returns to `/library` with a toast.
+- Not done: a tombstone with no readers left stays as a small row (a reader removing it only drops their own row).

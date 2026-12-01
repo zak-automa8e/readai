@@ -18,7 +18,7 @@ function createFakeDiscover(state) {
   return {
     listPublicBooks: jest.fn(async ({ search, category, sort, page, limit }) => {
       const found = [...state.books.values()]
-        .filter((b) => b.visibility === 'public' && (!category || b.category === category) && matches(b, search))
+        .filter((b) => b.visibility === 'public' && !b.deleted_at && (!category || b.category === category) && matches(b, search))
         .sort((a, b) => String(b.shared_at || '').localeCompare(String(a.shared_at || '')))
         .map(decorate);
       if (sort === 'top') found.sort((a, b) => ((b.rating_avg ?? -1) - (a.rating_avg ?? -1)) || (b.rating_count - a.rating_count));
@@ -27,7 +27,7 @@ function createFakeDiscover(state) {
     }),
     getPublicBook: jest.fn(async (id) => {
       const book = state.books.get(id);
-      return book && book.visibility === 'public' ? decorate(book) : null;
+      return book && book.visibility === 'public' && !book.deleted_at ? decorate(book) : null;
     }),
     getLibraryBookIds: jest.fn(async (userId, bookIds) => new Set(state.userBooks
       .filter((u) => u.user_id === userId && bookIds.includes(u.book_id))

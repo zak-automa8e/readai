@@ -57,7 +57,9 @@ const uploadBookToGemini = async (req, res, next) => {
     }
 
     // The PDF goes to Gemini only for someone who may open it (sharing spec S5)
-    if (await pdfAccess.readAccess(userId, book) !== 'ok') {
+    const access = await pdfAccess.readAccess(userId, book);
+    if (access === 'deleted') return pdfAccess.refuseRead(res, access);
+    if (access !== 'ok') {
       return res.status(403).json({
         error: 'Access denied to this book'
       });

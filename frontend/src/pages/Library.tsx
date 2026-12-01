@@ -40,6 +40,7 @@ export default function Library() {
   };
 
   const handleBookClick = (book: Book) => {
+    if (book.unavailable) return; // greyed: the card only offers Remove from library
     setCurrentBook(book);
     navigate(readPath(book.id));
   };
@@ -339,7 +340,7 @@ export default function Library() {
               </ConfirmDialogHeader>
               <div className="mb-4">
                 {confirmDeleteBook.is_owner ? (
-                  <>Delete <span className="font-semibold">{confirmDeleteBook.title}</span>? It also disappears from the library of anyone who added it.</>
+                  <>Delete <span className="font-semibold">{confirmDeleteBook.title}</span>? The PDF and its audio are removed. Anyone who added it keeps a greyed card saying you deleted it.</>
                 ) : (
                   <>Remove <span className="font-semibold">{confirmDeleteBook.title}</span> from your library? The owner keeps the book.</>
                 )}

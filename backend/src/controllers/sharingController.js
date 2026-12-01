@@ -25,6 +25,7 @@ const sharingController = {
         if (error.code === 'PGRST116') return res.status(404).json({ error: 'NOT_FOUND', message: 'Book not found' });
         throw error;
       }
+      if (book.deleted_at) return res.status(404).json({ error: 'NOT_FOUND', message: 'Book not found' });
       if (book.user_id !== req.user.id) {
         return res.status(403).json({ error: 'FORBIDDEN', message: 'Only the owner can change sharing' });
       }

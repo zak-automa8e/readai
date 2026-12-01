@@ -5,6 +5,9 @@ import { toast } from '@/hooks/use-toast';
 import { listeningService } from '@/services/listeningService';
 import { sharingService, type BookCategory, type SharingUpdate } from '@/services/sharingService';
 import type { BookMode } from '@/types/segments';
+import { toLibraryBook } from './libraryBook';
+
+export type BookUnavailable = 'private' | 'deleted';
 
 export interface Book {
   id: string;
@@ -21,6 +24,8 @@ export interface Book {
   is_owner?: boolean;
   /** The sharer's display name on a book another reader owns. */
   shared_by?: string;
+  /** Why a book another reader owns is greyed: the uploader made it private or deleted it. */
+  unavailable?: BookUnavailable | null;
   visibility?: 'private' | 'public';
   category?: BookCategory;
   coverUrl?: string;
@@ -93,31 +98,7 @@ export function BooksProvider({ children }: { children: React.ReactNode }) {
         // Transform backend book data to match our interface
         const transformedBooks: Book[] = response.books
           .filter((userBook: any) => userBook && userBook.books) // Filter out invalid entries
-          .map((userBook: any) => {
-            return {
-              id: userBook.books.id, // Use the actual book ID from nested books object
-              title: userBook.books.title ?? 'Untitled',
-              author: userBook.books.author ?? undefined,
-              description: userBook.books.description ?? undefined,
-              uploadDate: new Date(userBook.books.created_at || Date.now()),
-              pdf_url: userBook.books.pdf_url || undefined,
-              pdf_source: userBook.books.pdf_source || 'upload',
-              has_pdf: Boolean(userBook.books.pdf_path || userBook.books.pdf_url),
-              is_owner: userBook.isOwner ?? userBook.books.user_id === user.id,
-              shared_by: userBook.sharedBy || undefined,
-              visibility: userBook.books.visibility || 'private',
-              category: userBook.books.category || undefined,
-              thumbnail_url: userBook.books.thumbnail_url || undefined,
-              total_pages: userBook.books.total_pages || undefined,
-              processing_status: userBook.books.processing_status || 'pending',
-              last_read_page: userBook.last_read_page || 0,
-              reading_progress: userBook.reading_progress || 0,
-              total_reading_time_minutes: userBook.total_reading_time_minutes || 0,
-              created_at: userBook.books.created_at || undefined,
-              updated_at: userBook.books.updated_at || undefined,
-              mode: userBook.mode || userBook.books.mode || 'read',
-            };
-          });
+          .map((userBook: any) => toLibraryBook(userBook, user.id));
         setBooks(transformedBooks);
         
       } else {
@@ -411,8 +392,8 @@ export function BooksProvider({ children }: { children: React.ReactNode }) {
       }
       toast({
         title: "Success",
-        description: response.fullyDeleted
-          ? "Book fully deleted from library."
+        description: response.fullyDeleted || response.tombstoned
+          ? "Book deleted."
           : "Book removed from your library.",
       });
     } catch (err) {
