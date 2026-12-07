@@ -15,10 +15,11 @@ Dashboard and Analytics have history to show. No new screens in this story beyon
 
 ## 2. Data
 
-Migration `20261201_01_reading_sessions.sql` (owner applies in the dashboard):
+Migration `20261201_01_reading_time_sessions.sql` (owner applies in the dashboard). Not `reading_sessions`: the
+base schema already has an unrelated, unused table by that name, which made the first version fail on 12-01.
 
 ```sql
-create table public.reading_sessions (
+create table public.reading_time_sessions (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
   book_id uuid not null references public.books (id) on delete cascade,
@@ -29,8 +30,8 @@ create table public.reading_sessions (
   first_page int,
   last_page int
 );
-create index reading_sessions_user_started_idx on public.reading_sessions (user_id, started_at desc);
-alter table public.reading_sessions enable row level security;
+create index reading_time_sessions_user_started_idx on public.reading_time_sessions (user_id, started_at desc);
+alter table public.reading_time_sessions enable row level security;
 ```
 
 Timestamps are UTC. Day boundaries (streaks, "today") are computed later by the stats endpoint from the

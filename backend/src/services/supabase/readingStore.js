@@ -6,7 +6,7 @@ const SESSION_COLUMNS = 'id, user_id, book_id, mode, started_at, last_seen_at, a
 class ReadingStore {
   async getReadingSession(id) {
     try {
-      const { data, error } = await this.adminClient.from('reading_sessions').select(SESSION_COLUMNS).eq('id', id).maybeSingle();
+      const { data, error } = await this.adminClient.from('reading_time_sessions').select(SESSION_COLUMNS).eq('id', id).maybeSingle();
       if (error) throw error;
       return data || null;
     } catch (error) {
@@ -18,7 +18,7 @@ class ReadingStore {
   async insertReadingSession({ userId, bookId, mode, page, now }) {
     try {
       const { data, error } = await this.adminClient
-        .from('reading_sessions')
+        .from('reading_time_sessions')
         .insert({ user_id: userId, book_id: bookId, mode, started_at: now, last_seen_at: now, active_seconds: 0, first_page: page, last_page: page })
         .select(SESSION_COLUMNS)
         .single();
@@ -37,7 +37,7 @@ class ReadingStore {
   async advanceReadingSession(session, { addSeconds, page, now }) {
     try {
       const { data, error } = await this.adminClient
-        .from('reading_sessions')
+        .from('reading_time_sessions')
         .update({ active_seconds: session.active_seconds + addSeconds, last_seen_at: now, last_page: page })
         .eq('id', session.id)
         .eq('user_id', session.user_id)

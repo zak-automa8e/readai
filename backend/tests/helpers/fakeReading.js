@@ -1,6 +1,6 @@
 const crypto = require('crypto');
 
-// In-memory stand-in for ReadingStore. state.readingSessions holds reading_sessions rows; the caller resets it.
+// In-memory stand-in for ReadingStore. state.readingSessions holds reading_time_sessions rows; the caller resets it.
 // advanceReadingSession mirrors the conditional UPDATE: it only writes when last_seen_at is still the value that was read.
 function createFakeReading(state) {
   const rows = () => state.readingSessions;
