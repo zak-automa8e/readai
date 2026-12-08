@@ -220,6 +220,17 @@ class ListeningStore {
   }
 
   // Pages of one book this user has heard in this voice on any day, or before voices were recorded
+  // Every page this user has heard, with the voice it was heard in (Voice Studio usage)
+  async listVoicePageUsage(userId) {
+    return this.selectAll(() => this.adminClient
+      .from('daily_page_usage')
+      .select('book_id, page_number, voice_hash, first_listened_at')
+      .eq('user_id', userId)
+      .not('voice_hash', 'is', null)
+      .order('book_id', { ascending: true })
+      .order('page_number', { ascending: true }));
+  }
+
   async getHeardPages(userId, bookId, voiceHash) {
     const rows = await this.selectAll(() => this.adminClient
       .from('daily_page_usage')

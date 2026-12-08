@@ -1,4 +1,5 @@
 const voicePersonaService = require('../services/voicePersonaService');
+const voiceUsageService = require('../services/voiceUsageService');
 const llm = require('../services/llm');
 const { pcmToWav } = require('../services/llm/audio');
 const { truncateForLegacyAudio } = require('../utils/audioUtils');
@@ -20,6 +21,17 @@ exports.getPersonas = async (req, res) => {
     } catch (error) {
         logger.error('Error fetching personas:', error);
         res.status(500).json({ success: false, error: 'Failed to fetch personas' });
+    }
+};
+
+// GET /api/voice-personas/usage — pages heard per voice
+exports.getUsage = async (req, res) => {
+    try {
+        const usage = await voiceUsageService.getVoiceUsage(req.user.id);
+        res.json({ success: true, data: usage });
+    } catch (error) {
+        logger.error('Error fetching voice usage:', error);
+        res.status(500).json({ success: false, error: 'VOICE_USAGE_FAILED' });
     }
 };
 

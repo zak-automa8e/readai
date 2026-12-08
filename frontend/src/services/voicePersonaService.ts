@@ -6,6 +6,12 @@ import {
     MarketplaceResponse
 } from '@/types/voicePersona';
 
+export interface VoiceUsage {
+    pages: number;
+    books: number;
+    lastHeardAt: string | null;
+}
+
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
 const getAuthHeaders = () => {
@@ -46,6 +52,18 @@ export const voicePersonaService = {
             }
         });
         if (!response.ok) throw new Error('Failed to fetch personas');
+        return (await response.json()).data;
+    },
+
+    /** Pages heard in each of my voices (current settings), keyed by persona id. */
+    async getMyVoiceUsage(): Promise<Record<string, VoiceUsage>> {
+        const response = await fetch(`${API_BASE_URL}/voice-personas/usage`, {
+            headers: {
+                'Accept': 'application/json',
+                ...getAuthHeaders()
+            }
+        });
+        if (!response.ok) throw new Error('Failed to fetch voice usage');
         return (await response.json()).data;
     },
 

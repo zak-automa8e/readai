@@ -314,6 +314,9 @@ function createFakeSupabase() {
     getDailyPageUsage: jest.fn(async (userId, date) => state.dailyUsage
       .filter((u) => u.user_id === userId && u.usage_date === date)
       .map((u) => ({ book_id: u.book_id, page_number: u.page_number }))),
+    listVoicePageUsage: jest.fn(async (userId) => state.dailyUsage
+      .filter((u) => u.user_id === userId && u.voice_hash != null)
+      .map((u) => ({ book_id: u.book_id, page_number: u.page_number, voice_hash: u.voice_hash, first_listened_at: u.first_listened_at || null }))),
     // Heard in this voice on any day, or a row from before voices were recorded (voice_hash null)
     getHeardPages: jest.fn(async (userId, bookId, voiceHash) => [...new Set(state.dailyUsage
       .filter((u) => u.user_id === userId && u.book_id === bookId && (u.voice_hash === voiceHash || u.voice_hash == null))

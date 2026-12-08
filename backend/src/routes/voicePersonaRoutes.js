@@ -12,6 +12,7 @@ router.get('/templates', voicePersonaController.getTemplates);
 router.use(authenticateUser);
 
 router.get('/', voicePersonaController.getPersonas);
+router.get('/usage', voicePersonaController.getUsage);
 router.post('/', voicePersonaController.createPersona);
 router.post('/preview', voicePersonaController.generatePreview);
 router.put('/:id', voicePersonaController.updatePersona);

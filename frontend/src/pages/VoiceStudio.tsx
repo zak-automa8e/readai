@@ -6,14 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import {
   Play,
   Pause,
-  Volume2,
-  Settings,
   Plus,
   Heart,
-  AudioWaveform,
   User,
   Crown,
-  Zap,
   Loader2,
   Trash2,
   Edit
@@ -24,6 +20,7 @@ import { voicePersonaService } from "@/services/voicePersonaService";
 import { VoicePersona } from "@/types/voicePersona";
 import { VoiceCreationModal } from "@/components/voice/VoiceCreationModal";
 import { toast } from "sonner";
+import { formatAgo } from "@/lib/readingProgress";
 
 const VoiceStudio = () => {
   const queryClient = useQueryClient();
@@ -39,7 +36,14 @@ const VoiceStudio = () => {
     queryFn: voicePersonaService.getMyPersonas
   });
 
+  const usage = useQuery({
+    queryKey: ['voice-personas', 'usage'],
+    queryFn: voicePersonaService.getMyVoiceUsage,
+    enabled: Boolean(personas?.length)
+  });
+
   const selectedVoice = personas?.find(p => p.id === selectedVoiceId) || personas?.[0];
+  const selectedUsage = selectedVoice ? usage.data?.[selectedVoice.id] : undefined;
 
   // --- Mutations ---
   const deleteMutation = useMutation({
@@ -176,12 +180,6 @@ const VoiceStudio = () => {
                             {voice.is_featured && (
                               <Crown className="h-4 w-4 text-primary" />
                             )}
-                            {voice.total_usage_count > 100 && (
-                              <Badge variant="secondary" className="text-xs">
-                                <Zap className="h-3 w-3 me-1" />
-                                Popular
-                              </Badge>
-                            )}
                           </div>
                           <p className="text-sm text-muted-foreground">
                             {voice.base_voice_name} • {voice.emotion}
@@ -282,59 +280,35 @@ const VoiceStudio = () => {
               </Card>
             </div>
 
-            {/* Stats (Placeholder for now) */}
+            {/* Pages heard in this voice (daily_page_usage) */}
             <div className="space-y-6">
               <h2 className="font-serif text-xl font-semibold text-foreground">Usage</h2>
               <Card className="shadow-none p-6">
-                <div className="space-y-3">
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Times Used</span>
-                    <span className="text-foreground">{selectedVoice.total_usage_count}</span>
+                {usage.isError ? (
+                  <p className="text-sm text-muted-foreground">Couldn't load usage. <button className="text-primary hover:underline" onClick={() => usage.refetch()}>Try again</button></p>
+                ) : !selectedUsage ? (
+                  <p className="text-sm text-muted-foreground">Loading…</p>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Pages listened</span>
+                      <span className="text-foreground tabular-nums">{selectedUsage.pages}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Books</span>
+                      <span className="text-foreground tabular-nums">{selectedUsage.books}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-muted-foreground">Last listened</span>
+                      <span className="text-foreground">{selectedUsage.lastHeardAt ? formatAgo(selectedUsage.lastHeardAt) : "Not yet"}</span>
+                    </div>
+                    <p className="pt-1 text-xs text-muted-foreground">Counts pages heard with this voice's current settings. Editing the voice starts the count again.</p>
                   </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Pages Read</span>
-                    <span className="text-foreground">{selectedVoice.total_pages_read}</span>
-                  </div>
-                  <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Rating</span>
-                    <span className="text-foreground">{selectedVoice.average_rating || 'N/A'}</span>
-                  </div>
-                </div>
+                )}
               </Card>
             </div>
           </section>
         )}
-
-        {/* Coming Soon Features */}
-        <section>
-          <h2 className="font-serif text-xl font-semibold text-foreground mb-6">Coming Soon</h2>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            <Card className="shadow-none p-6 text-center">
-              <AudioWaveform className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="font-semibold text-foreground mb-2">Voice Cloning</h3>
-              <p className="text-sm text-muted-foreground">
-                Create custom voices using AI voice cloning technology
-              </p>
-            </Card>
-
-            <Card className="shadow-none p-6 text-center">
-              <Volume2 className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="font-semibold text-foreground mb-2">Emotion Detection</h3>
-              <p className="text-sm text-muted-foreground">
-                Automatically adjust voice emotion based on content context
-              </p>
-            </Card>
-
-            <Card className="shadow-none p-6 text-center">
-              <Settings className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-              <h3 className="font-semibold text-foreground mb-2">Advanced Controls</h3>
-              <p className="text-sm text-muted-foreground">
-                Fine-tune breathing, pauses, and pronunciation patterns
-              </p>
-            </Card>
-          </div>
-        </section>
       </div>
 
       <VoiceCreationModal
