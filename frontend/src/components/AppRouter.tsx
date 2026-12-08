@@ -2,7 +2,6 @@ import { Routes, Route, Navigate, useLocation } from "react-router-dom";
 import Index from "@/pages/Index";
 import Library from "@/pages/Library";
 import Home from "@/pages/Home";
-import Dashboard from "@/pages/Dashboard";
 import Settings from "@/pages/Settings";
 import Discover from "@/pages/Discover";
 import VoiceStudio from "@/pages/VoiceStudio";
@@ -34,7 +33,7 @@ export const AppRouter = () => {
           <AppLayout>
             <Routes>
               <Route path="/" element={<Home />} />
-              <Route path="/dashboard" element={<Dashboard />} />
+              <Route path="/dashboard" element={<Navigate to="/" replace />} />
               <Route path="/library" element={<Library />} />
               <Route path="/discover" element={<Discover />} />
               <Route path="/voices" element={<VoiceStudio />} />

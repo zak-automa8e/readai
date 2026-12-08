@@ -7,5 +7,7 @@ const readingController = require('../controllers/readingController');
 const router = express.Router();
 
 router.post('/heartbeat', authenticateUser, playbackUserLimiter, readingController.heartbeat);
+router.get('/stats', authenticateUser, playbackUserLimiter, readingController.stats);
+router.get('/export', authenticateUser, playbackUserLimiter, readingController.exportCsv);
 
 module.exports = router;

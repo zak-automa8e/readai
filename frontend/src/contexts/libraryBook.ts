@@ -28,6 +28,7 @@ export function toLibraryBook(userBook: any, userId: string): Book {
     last_read_page: userBook.last_read_page || 0,
     reading_progress: userBook.reading_progress || 0,
     total_reading_time_minutes: userBook.total_reading_time_minutes || 0,
+    last_read_at: userBook.last_read_at || undefined,
     created_at: userBook.books.created_at || undefined,
     updated_at: userBook.books.updated_at || undefined,
     mode: userBook.mode || userBook.books.mode || 'read',

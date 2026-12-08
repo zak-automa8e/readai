@@ -36,6 +36,8 @@ export interface Book {
   last_read_page?: number;
   reading_progress?: number;
   total_reading_time_minutes?: number;
+  /** When this reader last saved a position in the book (user_books.last_read_at). */
+  last_read_at?: string;
   created_at?: string;
   updated_at?: string;
   /** This reader's Read/Listen choice, else the book's. */

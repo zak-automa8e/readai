@@ -14,6 +14,7 @@ import { Dialog as ConfirmDialog, DialogContent as ConfirmDialogContent, DialogH
 import { useState, useCallback, useEffect } from "react";
 import { ContentLayout } from "@/components/layouts/ContentLayout";
 import { BookGridCard, BookListRow } from "@/components/library/LibraryBookItems";
+import { bookProgress } from "@/lib/readingProgress";
 
 export default function Library() {
   const { books, removeBook, setCurrentBook, updateBook, loading, error } = useBooks();
@@ -32,7 +33,7 @@ export default function Library() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [sortBy, setSortBy] = useState<'title' | 'date' | 'author'>('date');
   const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('desc');
-  const [filterBy, setFilterBy] = useState<'all' | 'recent' | 'favorites'>('all');
+  const [filterBy, setFilterBy] = useState<'all' | 'recent'>('all');
 
   const handleEditSave = async (bookId: string, updates: Partial<Book> & { coverFile?: File }) => {
     await updateBook(bookId, updates);
@@ -113,7 +114,7 @@ export default function Library() {
               <div>
                 <p className="text-sm text-muted-foreground">Total Pages</p>
                 <p className="font-serif text-2xl font-semibold text-foreground">
-                  {books.length > 0 ? (books.length * 150) : 0}
+                  {books.reduce((sum, book) => sum + (book.total_pages || 0), 0).toLocaleString()}
                 </p>
               </div>
               <List className="w-4 h-4 text-muted-foreground" />
@@ -123,9 +124,9 @@ export default function Library() {
           <Card className="shadow-none p-4">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-sm text-muted-foreground">Storage Used</p>
+                <p className="text-sm text-muted-foreground">In Progress</p>
                 <p className="font-serif text-2xl font-semibold text-foreground">
-                  {books.length > 0 ? `${(books.length * 2.5).toFixed(1)}MB` : '0MB'}
+                  {books.filter((book) => !book.unavailable && bookProgress(book).started).length}
                 </p>
               </div>
               <Filter className="w-4 h-4 text-muted-foreground" />
@@ -173,7 +174,6 @@ export default function Library() {
                 <SelectContent>
                   <SelectItem value="all">All Books</SelectItem>
                   <SelectItem value="recent">Recent</SelectItem>
-                  <SelectItem value="favorites">Favorites</SelectItem>
                 </SelectContent>
               </Select>
 

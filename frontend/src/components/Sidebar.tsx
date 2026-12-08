@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
-import { 
-  Home, 
-  BarChart3, 
-  BookOpen, 
+import { usePlan } from "@/hooks/usePlan";
+import {
+  Home,
+  BookOpen,
   Search, 
   Mic2, 
   Settings, 
@@ -31,11 +31,6 @@ const navigationItems = [
     icon: Home, 
     label: "Home", 
     path: "/"
-  },
-  { 
-    icon: BarChart3, 
-    label: "Dashboard", 
-    path: "/dashboard"
   },
   { 
     icon: BookOpen, 
@@ -69,6 +64,8 @@ export const Sidebar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { user, signOut } = useAuth();
+  const plan = usePlan(Boolean(user));
+  const planLabel = plan.data ? `${plan.data.name} plan` : "";
 
   const toggleSidebar = () => {
     setIsCollapsed(!isCollapsed);
@@ -150,7 +147,7 @@ export const Sidebar = () => {
                     <span className="text-sm font-medium text-foreground">
                       {user?.display_name || user?.email || 'User'}
                     </span>
-                    <span className="text-xs text-muted-foreground">Free Plan</span>
+                    <span className="text-xs text-muted-foreground">{planLabel}</span>
                   </div>
                 </div>
               </Button>

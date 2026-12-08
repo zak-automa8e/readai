@@ -1,211 +1,125 @@
-import { ContentLayout } from "@/components/layouts/ContentLayout";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { 
-  BookOpen, 
-  Bot, 
-  Mic, 
-  BarChart3, 
-  Upload,
-  ArrowRight,
-  Sparkles
-} from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { useBooks } from "@/contexts/BooksContext";
+import { BookOpen, Play, Plus } from "lucide-react";
+import { ContentLayout } from "@/components/layouts/ContentLayout";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+import { useBooks, type Book } from "@/contexts/BooksContext";
+import { readPath } from "@/components/reading-room/hooks/useBookFromUrl";
+import { useReadingStats } from "@/hooks/useReadingStats";
+import { bookProgress, formatAgo, formatDuration } from "@/lib/readingProgress";
 
+const Cover = ({ book }: { book: Book }) => {
+  const src = book.thumbnail_url || book.coverUrl || book.defaultCover;
+  return (
+    <div className="flex h-16 w-12 flex-shrink-0 items-center justify-center rounded-sm border border-border bg-muted">
+      {src ? <img src={src} alt="" className="h-full w-full rounded-sm object-cover" /> : <BookOpen className="h-5 w-5 text-muted-foreground" />}
+    </div>
+  );
+};
+
+/** Home: where you left off, your real reading time, and what you added last. (Merged with the old Dashboard.) */
 const Home = () => {
   const navigate = useNavigate();
-  const { books } = useBooks();
+  const { books, setCurrentBook, libraryLoaded } = useBooks();
+  const stats = useReadingStats(7);
 
-  const features = [
-    {
-      icon: Bot,
-      title: "AI-Powered Reading",
-      description: "Chat with your documents using advanced AI assistance"
-    },
-    {
-      icon: Mic,
-      title: "Text-to-Speech",
-      description: "Listen to your books with high-quality voice synthesis"
-    },
-    {
-      icon: BarChart3,
-      title: "Reading Analytics",
-      description: "Track your progress and reading habits over time"
-    },
-    {
-      icon: Sparkles,
-      title: "Smart Annotations",
-      description: "Intelligent note-taking and highlighting features"
-    }
-  ];
+  const open = (book: Book) => {
+    if (!book.unavailable) setCurrentBook(book); // a greyed book is sent back to the Library with a toast
+    navigate(readPath(book.id));
+  };
+
+  const available = books.filter((b) => !b.unavailable);
+  const inProgress = available.filter((b) => bookProgress(b).started).slice(0, 3); // the library comes most recently read first
+  const recent = [...available].sort((a, b) => b.uploadDate.getTime() - a.uploadDate.getTime()).slice(0, 4);
+  const time = stats.data;
+  const hasTime = Boolean(time && time.totals.seconds > 0);
+
+  if (libraryLoaded && books.length === 0) {
+    return (
+      <ContentLayout title="Home">
+        <div className="mx-auto flex max-w-md flex-col items-center gap-3 py-16 text-center">
+          <BookOpen className="h-10 w-10 text-muted-foreground" />
+          <h2 className="font-serif text-xl font-semibold">Your library is empty</h2>
+          <p className="text-muted-foreground">Add a PDF to start reading or listening.</p>
+          <Button onClick={() => navigate("/library")} className="gap-2"><Plus className="h-4 w-4" /> Add your first book</Button>
+        </div>
+      </ContentLayout>
+    );
+  }
 
   return (
-    <ContentLayout>
-      <div className="max-w-6xl mx-auto space-y-12">
-        {/* Hero Section */}
-        <section className="text-center space-y-6">
-          <div className="space-y-3">
-            <h1 className="text-4xl lg:text-6xl font-light text-foreground">
-              Welcome to{" "}
-              <span className="text-primary font-semibold">
-                Narwi
-              </span>
-            </h1>
-            <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              Transform your reading experience with AI-powered assistance, 
-              immersive audio, and intelligent insights.
-            </p>
-          </div>
-          
-          <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-            <Button
-              size="lg"
-              onClick={() => navigate('/library')}
-              className="gap-2"
-            >
-              <BookOpen className="h-5 w-5" />
-              {books.length > 0 ? 'Go to Library' : 'Upload Your First Book'}
-              <ArrowRight className="h-4 w-4 rtl:rotate-180" />
-            </Button>
-            <Button
-              variant="outline"
-              size="lg"
-              onClick={() => navigate('/dashboard')}
-              className="gap-2"
-            >
-              <BarChart3 className="h-5 w-5" />
-              View Dashboard
-            </Button>
-          </div>
-        </section>
-
-        {/* Features Grid */}
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {features.map((feature, index) => {
-            const Icon = feature.icon;
-            return (
-              <Card 
-                key={index}
-                className="shadow-none p-6 transition-colors"
-              >
-                <div className="flex items-start gap-4">
-                  <div className="flex-shrink-0">
-                    <Icon className="h-6 w-6 text-primary" />
-                  </div>
-                  <div className="flex-1">
-                    <h3 className="text-lg font-semibold text-foreground mb-2">
-                      {feature.title}
-                    </h3>
-                    <p className="text-muted-foreground">
-                      {feature.description}
-                    </p>
-                  </div>
-                </div>
-              </Card>
-            );
-          })}
-        </section>
-
-        {/* Quick Actions */}
-        <section className="space-y-6">
-          <h2 className="text-2xl font-semibold text-center">Quick Actions</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <Card 
-              className="shadow-none p-4 cursor-pointer transition-colors hover:border-primary/40"
-              onClick={() => navigate('/library')}
-            >
-              <div className="text-center space-y-3">
-                <BookOpen className="h-6 w-6 text-muted-foreground mx-auto" />
-                <div>
-                  <h3 className="font-medium">Library</h3>
-                  <p className="text-sm text-muted-foreground">
-                    {books.length} book{books.length !== 1 ? 's' : ''}
-                  </p>
-                </div>
-              </div>
-            </Card>
-
-            <Card 
-              className="shadow-none p-4 cursor-pointer transition-colors hover:border-primary/40"
-              onClick={() => navigate('/library')}
-            >
-              <div className="text-center space-y-3">
-                <Upload className="h-6 w-6 text-muted-foreground mx-auto" />
-                <div>
-                  <h3 className="font-medium">Upload</h3>
-                  <p className="text-sm text-muted-foreground">Add new book</p>
-                </div>
-              </div>
-            </Card>
-
-            <Card 
-              className="shadow-none p-4 cursor-pointer transition-colors hover:border-primary/40"
-              onClick={() => navigate('/settings')}
-            >
-              <div className="text-center space-y-3">
-                <Mic className="h-6 w-6 text-muted-foreground mx-auto" />
-                <div>
-                  <h3 className="font-medium">Voice Settings</h3>
-                  <p className="text-sm text-muted-foreground">Configure TTS</p>
-                </div>
-              </div>
-            </Card>
-
-            <Card 
-              className="shadow-none p-4 cursor-pointer transition-colors hover:border-primary/40"
-              onClick={() => navigate('/analytics')}
-            >
-              <div className="text-center space-y-3">
-                <BarChart3 className="h-6 w-6 text-muted-foreground mx-auto" />
-                <div>
-                  <h3 className="font-medium">Analytics</h3>
-                  <p className="text-sm text-muted-foreground">View insights</p>
-                </div>
-              </div>
-            </Card>
-          </div>
-        </section>
-
-        {/* Recent Activity */}
-        {books.length > 0 && (
-          <section className="space-y-6">
-            <h2 className="text-2xl font-semibold text-center">Recent Books</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {books.slice(0, 3).map((book) => (
-                <Card 
-                  key={book.id}
-                  className="shadow-none p-4 cursor-pointer transition-colors hover:border-primary/40"
-                  onClick={() => {
-                    // Note: We'll need to ensure the book selection still works
-                    navigate('/library');
-                  }}
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-12 h-16 bg-muted rounded-sm flex items-center justify-center">
-                      {book.defaultCover ? (
-                        <img 
-                          src={book.defaultCover}
-                          alt={book.title}
-                          className="w-full h-full object-cover rounded-sm"
-                        />
-                      ) : (
-                        <BookOpen className="h-6 w-6 text-muted-foreground" />
-                      )}
+    <ContentLayout title="Home">
+      <div className="mx-auto max-w-5xl space-y-10">
+        <section className="space-y-3">
+          <h2 className="font-serif text-xl font-semibold">Continue</h2>
+          {inProgress.length === 0 ? (
+            <p className="text-muted-foreground">Nothing in progress yet. Open a book from your library to start.</p>
+          ) : (
+            <div className="divide-y divide-border rounded-md border border-border">
+              {inProgress.map((book) => {
+                const p = bookProgress(book);
+                return (
+                  <div key={book.id} className="flex items-center gap-4 p-4">
+                    <Cover book={book} />
+                    <div className="min-w-0 flex-1">
+                      <h3 dir="auto" className="truncate font-serif font-medium">{book.title}</h3>
+                      {book.author && <p dir="auto" className="truncate text-sm text-muted-foreground">{book.author}</p>}
+                      <div className="mt-2 flex items-center gap-3 text-xs text-muted-foreground">
+                        {p.percent !== null && <Progress value={p.percent} className="h-1 max-w-xs flex-1" />}
+                        <span>Page {p.page}{p.pages ? ` of ${p.pages}` : ""}{book.last_read_at ? ` · ${formatAgo(book.last_read_at)}` : ""}</span>
+                      </div>
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-serif font-medium truncate">{book.title}</h3>
-                      {book.author && (
-                        <p className="text-sm text-muted-foreground truncate">
-                          {book.author}
-                        </p>
-                      )}
-                      <p className="text-xs text-muted-foreground">
-                        Added {book.uploadDate.toLocaleDateString()}
-                      </p>
-                    </div>
+                    <Button size="sm" onClick={() => open(book)} className="gap-2"><Play className="h-3 w-3" /> Resume</Button>
                   </div>
-                </Card>
+                );
+              })}
+            </div>
+          )}
+        </section>
+
+        <section className="space-y-3">
+          <div className="flex items-baseline justify-between">
+            <h2 className="font-serif text-xl font-semibold">Reading time</h2>
+            <button className="text-sm text-primary hover:underline" onClick={() => navigate("/analytics")}>See analytics</button>
+          </div>
+          {stats.isError ? (
+            <p className="text-muted-foreground">Couldn't load your reading time. <button className="text-primary hover:underline" onClick={() => stats.refetch()}>Try again</button></p>
+          ) : !time ? (
+            <p className="text-muted-foreground">Loading…</p>
+          ) : !hasTime ? (
+            <p className="text-muted-foreground">No reading recorded yet. Time counts from today whenever you read or listen.</p>
+          ) : (
+            <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border sm:grid-cols-4">
+              {[
+                ["Today", formatDuration(time.today.seconds)],
+                ["Last 7 days", formatDuration(time.week.seconds)],
+                ["Streak", `${time.streak.current} day${time.streak.current === 1 ? "" : "s"}`],
+                ["All time", formatDuration(time.totals.seconds)],
+              ].map(([label, value]) => (
+                <div key={label} className="bg-background p-4">
+                  <dt className="text-xs text-muted-foreground">{label}</dt>
+                  <dd className="mt-1 font-serif text-xl font-semibold">{value}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+        </section>
+
+        {recent.length > 0 && (
+          <section className="space-y-3">
+            <div className="flex items-baseline justify-between">
+              <h2 className="font-serif text-xl font-semibold">Recently added</h2>
+              <button className="text-sm text-primary hover:underline" onClick={() => navigate("/library")}>Open library</button>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {recent.map((book) => (
+                <button key={book.id} onClick={() => open(book)} className="flex items-center gap-3 rounded-md border border-border p-3 text-start transition-colors hover:border-primary/40">
+                  <Cover book={book} />
+                  <div className="min-w-0">
+                    <h3 dir="auto" className="truncate font-serif font-medium">{book.title}</h3>
+                    <p className="text-xs text-muted-foreground">Added {book.uploadDate.toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}</p>
+                  </div>
+                </button>
               ))}
             </div>
           </section>

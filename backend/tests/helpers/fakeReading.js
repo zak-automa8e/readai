@@ -22,6 +22,11 @@ function createFakeReading(state) {
       Object.assign(row, { active_seconds: session.active_seconds + addSeconds, last_seen_at: now, last_page: page });
       return { ...row };
     }),
+    listUserReadingSessions: jest.fn(async (userId) => rows()
+      .filter((r) => r.user_id === userId)
+      .sort((a, b) => (a.started_at < b.started_at ? -1 : 1))
+      .map((r) => ({ ...r }))),
+    getBookTitles: jest.fn(async (ids) => new Map(ids.filter((id) => state.books.has(id)).map((id) => [id, state.books.get(id).title]))),
   };
 }
 

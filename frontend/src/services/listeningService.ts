@@ -2,7 +2,7 @@ import type { BookMode, Clip, ClipWait, DailyLimitReached, ListenWindow, PlanUsa
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
 
-const authHeaders = (): Record<string, string> => {
+export const authHeaders = (): Record<string, string> => {
   try {
     const session = JSON.parse(localStorage.getItem("readai_session") || "null");
     if (session?.access_token && session.expires_at > Date.now() / 1000) {

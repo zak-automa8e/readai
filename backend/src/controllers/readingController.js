@@ -1,5 +1,6 @@
 const { loadReadableBook } = require('../services/pdfAccess');
 const { recordHeartbeat } = require('../services/readingService');
+const { getReadingStats, exportReadingCsv } = require('../services/readingStatsService');
 const logger = require('../utils/logger');
 
 const MODES = new Set(['read', 'listen']);
@@ -37,6 +38,29 @@ const readingController = {
     } catch (error) {
       logger.error('Error in heartbeat:', error);
       return res.status(500).json({ error: 'HEARTBEAT_FAILED', message: 'Failed to record reading time.' });
+    }
+  },
+
+  /** GET /api/reading/stats?tz=<IANA zone>&days=<1..366> → the caller's totals, per-day time, per-book time and streak. */
+  async stats(req, res) {
+    try {
+      return res.json(await getReadingStats(req.user.id, { tz: req.query.tz, days: req.query.days }));
+    } catch (error) {
+      logger.error('Error in reading stats:', error);
+      return res.status(500).json({ error: 'READING_STATS_FAILED', message: 'Failed to load your reading time.' });
+    }
+  },
+
+  /** GET /api/reading/export?tz=<IANA zone> → the caller's sessions as a CSV download. */
+  async exportCsv(req, res) {
+    try {
+      const csv = await exportReadingCsv(req.user.id, { tz: req.query.tz });
+      res.set('Content-Type', 'text/csv; charset=utf-8');
+      res.set('Content-Disposition', 'attachment; filename="narwi-reading-time.csv"');
+      return res.send(csv);
+    } catch (error) {
+      logger.error('Error in reading export:', error);
+      return res.status(500).json({ error: 'READING_EXPORT_FAILED', message: 'Failed to export your reading time.' });
     }
   },
 };
