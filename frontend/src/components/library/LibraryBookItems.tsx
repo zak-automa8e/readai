@@ -1,193 +1,152 @@
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Trash2, Pencil, FileText, Share2, Headphones, Download, Globe, BookMinus } from "lucide-react";
+import { Trash2, Pencil, BookOpen, Share2, Headphones, Download, Globe, BookMinus, Play } from "lucide-react";
 import type { Book } from "@/contexts/BooksContext";
 import { toast } from "@/hooks/use-toast";
 import { listeningService } from "@/services/listeningService";
 import { UNAVAILABLE_MESSAGES } from "@/contexts/libraryBook";
+import { bookProgress } from "@/lib/readingProgress";
 import { cn } from "@/lib/utils";
 
-/** Only the owner downloads the PDF (sharing spec S6): a short-lived link that saves the file. */
-const DownloadButton = ({ book }: { book: Book }) =>
-  book.is_owner && book.has_pdf ? (
-    <Button
-      variant="ghost"
-      size="icon"
-      className="h-8 w-8"
-      aria-label="Download PDF"
-      title="Download PDF"
-      onClick={async (e) => {
-        e.stopPropagation();
-        try {
-          const { url } = await listeningService.getPdfLink(book.id, true);
-          window.location.assign(url);
-        } catch (error) {
-          toast({
-            title: "Download failed",
-            description: error instanceof Error ? error.message : "The PDF could not be downloaded.",
-            variant: "destructive",
-          });
-        }
-      }}
-    >
-      <Download className="h-4 w-4" />
-    </Button>
-  ) : null;
-
-/** Listen-mode books carry a headphones mark (spec O1). */
-const ListenMark = ({ book }: { book: Book }) =>
-  book.mode === "listen" ? (
-    <Headphones className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="Listen mode" role="img" />
-  ) : null;
-
-/** The owner's public book carries a globe mark (spec S1). */
-const PublicMark = ({ book }: { book: Book }) =>
-  book.is_owner && book.visibility === "public" ? (
-    <Globe className="h-3.5 w-3.5 shrink-0 text-primary" aria-label="Shared publicly" role="img" />
-  ) : null;
-
-/**
- * A book another reader owns says who shared it (sharing spec story 3); once the uploader made it private
- * or deleted it, the card says that instead (story 3b).
- */
-const SharedBy = ({ book }: { book: Book }) =>
-  book.is_owner ? null : (
-    <p className="text-xs text-muted-foreground mb-1 line-clamp-2">
-      {book.unavailable ? UNAVAILABLE_MESSAGES[book.unavailable] : `Shared by ${book.shared_by ?? "another reader"}`}
-    </p>
-  );
-
-/** Greys a card whose book cannot be opened: faded text and a grayscale cover. */
-const dim = (book: Book) => (book.unavailable ? "opacity-60" : "");
-
-interface BookItemProps {
+export interface BookItemProps {
   book: Book;
+  loading?: boolean;
   onOpen: () => void;
   onEdit: () => void;
   onDelete: () => void;
   onShare: () => void;
 }
 
+const coverOf = (book: Book) => book.thumbnail_url || book.coverUrl || book.defaultCover;
+
+/** A book cover at a fixed 3:4, or a blank with a book mark; greyed when the book cannot be opened. */
+export const BookCover = ({ book, className }: { book: Book; className?: string }) => {
+  const src = coverOf(book);
+  return (
+    <span className={cn("block aspect-[3/4] overflow-hidden rounded-[3px] border border-border bg-muted", book.unavailable && "opacity-55 grayscale", className)}>
+      {src ? (
+        <img src={src} alt="" loading="lazy" className="h-full w-full object-cover" />
+      ) : (
+        <span className="flex h-full w-full items-center justify-center text-muted-foreground"><BookOpen className="h-5 w-5" /></span>
+      )}
+    </span>
+  );
+};
+
+export const ProgressLine = ({ percent, className }: { percent: number; className?: string }) => (
+  <span className={cn("block h-1 overflow-hidden rounded-sm bg-border", className)}>
+    <span className="block h-full bg-primary" style={{ width: `${percent}%` }} />
+  </span>
+);
+
+/** The line under a title: where you are, or how long the book is, or why it is greyed. */
+export const bookWhere = (book: Book) => {
+  if (book.unavailable) return UNAVAILABLE_MESSAGES[book.unavailable];
+  const p = bookProgress(book);
+  if (p.started) return `Page ${p.page}${p.pages ? ` of ${p.pages} · ${p.percent}%` : ""}`;
+  return p.pages ? `${p.pages} pages · not started` : "Not started";
+};
+
+/** Listen mode, public, or who shared it: small marks before the meta line. */
+const Marks = ({ book }: { book: Book }) => (
+  <>
+    {book.mode === "listen" && <Headphones className="h-3 w-3 shrink-0" aria-label="Listen mode" role="img" />}
+    {book.is_owner && book.visibility === "public" && <Globe className="h-3 w-3 shrink-0" aria-label="Shared publicly" role="img" />}
+  </>
+);
+
+const iconBtn = "inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50";
+
+async function downloadPdf(book: Book) {
+  try {
+    const { url } = await listeningService.getPdfLink(book.id, true);
+    window.location.assign(url);
+  } catch (error) {
+    toast({ title: "Download failed", description: error instanceof Error ? error.message : "The PDF could not be downloaded.", variant: "destructive" });
+  }
+}
+
 /**
- * The card's actions. The owner shares, downloads, edits and deletes; a reader can only remove the
+ * The owner shares, downloads (sharing spec S6), edits and deletes; a reader can only remove the
  * book from their own library (the owner's copy and Discover are untouched).
  */
-const BookActions = ({ book, loading, onEdit, onDelete, onShare }: Omit<BookItemProps, "onOpen"> & { loading?: boolean }) => {
+export const BookActions = ({ book, loading, onEdit, onDelete, onShare }: Omit<BookItemProps, "onOpen">) => {
   const stop = (action: () => void) => (e: React.MouseEvent) => {
     e.stopPropagation();
     action();
   };
   if (!book.is_owner) {
     return (
-      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Remove from library" title="Remove from library" onClick={stop(onDelete)} disabled={loading}>
+      <button className={iconBtn} aria-label="Remove from library" title="Remove from library" onClick={stop(onDelete)} disabled={loading}>
         <BookMinus className="h-4 w-4" />
-      </Button>
+      </button>
     );
   }
   return (
     <>
-      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Share" title="Share" onClick={stop(onShare)} disabled={loading}>
-        <Share2 className="h-4 w-4" />
-      </Button>
-      <DownloadButton book={book} />
-      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Edit" title="Edit" onClick={stop(onEdit)} disabled={loading}>
-        <Pencil className="h-4 w-4" />
-      </Button>
-      <Button variant="ghost" size="icon" className="h-8 w-8" aria-label="Delete" title="Delete" onClick={stop(onDelete)} disabled={loading}>
-        <Trash2 className="h-4 w-4" />
-      </Button>
+      <button className={iconBtn} aria-label="Share" title="Share" onClick={stop(onShare)} disabled={loading}><Share2 className="h-4 w-4" /></button>
+      {book.has_pdf && (
+        <button className={iconBtn} aria-label="Download PDF" title="Download PDF" onClick={stop(() => downloadPdf(book))}><Download className="h-4 w-4" /></button>
+      )}
+      <button className={iconBtn} aria-label="Edit" title="Edit" onClick={stop(onEdit)} disabled={loading}><Pencil className="h-4 w-4" /></button>
+      <button className={iconBtn} aria-label="Delete" title="Delete" onClick={stop(onDelete)} disabled={loading}><Trash2 className="h-4 w-4" /></button>
     </>
   );
 };
 
-/** One book in the library's grid view. */
-export const BookGridCard = ({ book, loading, onOpen, onEdit, onDelete, onShare }: BookItemProps & { loading: boolean }) => (
-  <Card
-    className={cn(
-      "shadow-none p-4 flex flex-col relative group",
-      book.unavailable ? "cursor-default" : "cursor-pointer transition-colors hover:border-primary/40",
-    )}
-    onClick={book.unavailable ? undefined : onOpen}
-  >
-    <div className={cn("aspect-[3/4] bg-muted mb-4 rounded-sm overflow-hidden", book.unavailable && "grayscale opacity-60")}>
-      {(() => {
-        const coverSrc = book.thumbnail_url || book.coverUrl || book.defaultCover;
-        return coverSrc ? (
-          <img
-            src={coverSrc}
-            alt={book.title}
-            className="w-full h-full object-cover"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-muted-foreground text-sm">No Cover</div>
-        );
-      })()}
-    </div>
-
-    <div className={cn("flex-1", dim(book))}>
-      <h3 className="font-serif font-medium mb-1 line-clamp-2 text-base leading-tight">{book.title}</h3>
-      {book.author && (
-        <p className="text-xs text-muted-foreground mb-2 line-clamp-1">{book.author}</p>
-      )}
-      <SharedBy book={book} />
-      <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        <ListenMark book={book} />
-        <PublicMark book={book} />
-        Added {new Date(book.uploadDate).toLocaleDateString()}
-      </p>
-    </div>
-
-    <div className={cn("absolute bottom-2 end-2 flex gap-1 transition-opacity", !book.unavailable && "opacity-0 group-hover:opacity-100")}>
-      <BookActions book={book} loading={loading} onEdit={onEdit} onDelete={onDelete} onShare={onShare} />
-    </div>
-  </Card>
-);
-
-/** One book in the library's list view. */
-export const BookListRow = ({ book, onOpen, onEdit, onDelete, onShare }: BookItemProps) => (
-  <Card
-    className={cn("shadow-none p-4", book.unavailable ? "cursor-default" : "hover:bg-accent/50 transition-colors cursor-pointer")}
-    onClick={book.unavailable ? undefined : onOpen}
-  >
-    <div className="flex items-center gap-4">
-      <div className="flex-shrink-0">
-        <div className={cn("w-12 h-16 bg-muted rounded-sm flex items-center justify-center", book.unavailable && "grayscale opacity-60")}>
-          {(book.coverUrl || book.defaultCover || book.thumbnail_url) ? (
-            <img
-              src={book.thumbnail_url || book.coverUrl || book.defaultCover}
-              alt={book.title}
-              className="w-full h-full object-cover rounded-sm"
-            />
-          ) : (
-            <FileText className="w-6 h-6 text-muted-foreground" />
+/** Grid tile: the cover carries progress; hovering it offers Open and the book's actions. */
+export const BookTile = ({ book, loading, onOpen, onEdit, onDelete, onShare }: BookItemProps) => {
+  const p = bookProgress(book);
+  return (
+    <article className={cn("group min-w-0", !book.unavailable && "cursor-pointer")} onClick={book.unavailable ? undefined : onOpen}>
+      <div className="relative">
+        <BookCover book={book} />
+        {!book.unavailable && p.started && p.percent !== null && (
+          <ProgressLine percent={p.percent} className="absolute inset-x-1.5 bottom-1.5 bg-black/40" />
+        )}
+        <div className={cn(
+          "absolute inset-0 flex flex-col items-center justify-center gap-2.5 rounded-[3px] bg-black/45 transition-opacity",
+          book.unavailable ? "opacity-100" : "opacity-0 focus-within:opacity-100 group-hover:opacity-100",
+        )}>
+          {!book.unavailable && (
+            <span className="flex h-11 w-11 items-center justify-center rounded-full bg-primary text-primary-foreground" aria-hidden="true">
+              <Play className="h-[18px] w-[18px] fill-current" />
+            </span>
           )}
+          <span className="flex gap-0.5 rounded-md bg-card">
+            <BookActions book={book} loading={loading} onEdit={onEdit} onDelete={onDelete} onShare={onShare} />
+          </span>
         </div>
       </div>
-
-      <div className="flex-1 min-w-0">
-        <div className="flex items-start justify-between">
-          <div className={cn("flex-1 min-w-0", dim(book))}>
-            <h3 className="font-serif font-medium text-foreground line-clamp-2 text-base leading-tight">
-              {book.title}
-            </h3>
-            {book.author && (
-              <p className="text-xs text-muted-foreground line-clamp-1">
-                by {book.author}
-              </p>
-            )}
-            <SharedBy book={book} />
-            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-              <ListenMark book={book} />
-              <PublicMark book={book} />
-              Added {new Date(book.uploadDate).toLocaleDateString()}
-            </p>
-          </div>
-
-          <div className="flex items-center gap-2 ms-4">
-            <BookActions book={book} onEdit={onEdit} onDelete={onDelete} onShare={onShare} />
-          </div>
-        </div>
+      <div className={cn(book.unavailable && "opacity-60")}>
+        <h3 dir="auto" className="mt-2.5 line-clamp-2 font-serif text-[15px] font-semibold leading-snug">{book.title}</h3>
+        <p dir="auto" className="truncate text-[12.5px] text-muted-foreground">
+          {book.author || (!book.is_owner && `Shared by ${book.shared_by ?? "another reader"}`) || " "}
+        </p>
+        <p className="flex items-center gap-1.5 truncate text-[12.5px] text-muted-foreground"><Marks book={book} />{bookWhere(book)}</p>
       </div>
+    </article>
+  );
+};
+
+/** List row: the same facts in one line, for scanning many books. */
+export const BookListRow = ({ book, loading, onOpen, onEdit, onDelete, onShare }: BookItemProps) => {
+  const p = bookProgress(book);
+  return (
+    <div
+      className={cn("group flex items-center gap-4 border-b border-border px-2 py-2.5", !book.unavailable && "cursor-pointer hover:bg-muted")}
+      onClick={book.unavailable ? undefined : onOpen}
+    >
+      <BookCover book={book} className="w-9 shrink-0" />
+      <div className={cn("min-w-0 flex-1", book.unavailable && "opacity-60")}>
+        <h3 dir="auto" className="truncate font-serif text-[15px] font-semibold">{book.title}</h3>
+        <p dir="auto" className="truncate text-xs text-muted-foreground">
+          {book.author || (!book.is_owner ? `Shared by ${book.shared_by ?? "another reader"}` : "")}
+        </p>
+      </div>
+      <div className="hidden w-56 items-center gap-2 text-xs text-muted-foreground md:flex">
+        {!book.unavailable && p.started && p.percent !== null && <ProgressLine percent={p.percent} className="flex-1" />}
+        <span className="flex items-center gap-1.5 whitespace-nowrap"><Marks book={book} />{bookWhere(book)}</span>
+      </div>
+      <div className="flex gap-0.5"><BookActions book={book} loading={loading} onEdit={onEdit} onDelete={onDelete} onShare={onShare} /></div>
     </div>
-  </Card>
-);
+  );
+};

@@ -13,6 +13,8 @@ export interface PlaybackHostValue {
   reportPlaying: (playing: boolean) => void;
   /** Stops the carried audio and hides the mini player. */
   close: () => void;
+  /** The mini player is showing on this page (a book kept playing after leaving the reader). */
+  dockOpen: boolean;
 }
 
 export const PlaybackHostContext = createContext<PlaybackHostValue | undefined>(undefined);

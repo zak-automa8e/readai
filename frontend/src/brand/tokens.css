@@ -46,7 +46,7 @@
   --primary-foreground: 255 255 255;
   --secondary: 247 245 239;
   --secondary-foreground: 22 26 43;
-  --muted: 247 245 239;
+  --muted: 239 237 230;   /* a step darker than paper: hover, selected, tracks */
   --muted-foreground: 86 91 110;
   --accent: 247 227 223;
   --accent-foreground: 22 26 43;
@@ -87,7 +87,7 @@
   --primary-foreground: 13 17 36;
   --secondary: 13 17 36;
   --secondary-foreground: 236 233 225;
-  --muted: 13 17 36;
+  --muted: 28 34 60;      /* a step lighter than night: hover, selected, tracks */
   --muted-foreground: 160 164 181;
   --accent: 58 34 48;
   --accent-foreground: 236 233 225;

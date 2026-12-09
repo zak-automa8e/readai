@@ -1,0 +1,10 @@
+{
+  "voice": "Sadaltager",
+  "style": "Read calmly and warmly, at an easy pace, like a friend reading a favourite passage aloud.",
+  "lines": [
+    { "id": "passage-1", "lang": "ar", "text": "والكتابُ هو الجليسُ الذي لا يُطريك،" },
+    { "id": "passage-2", "lang": "ar", "text": "والصديقُ الذي لا يُغريك،" },
+    { "id": "passage-3", "lang": "ar", "text": "والرفيقُ الذي لا يَملُّك،" },
+    { "id": "passage-4", "lang": "ar", "text": "والجارُ الذي لا يستبطئك." }
+  ]
+}

@@ -77,13 +77,13 @@ export const Sidebar = () => {
 
   return (
     <aside className={cn(
-      "h-full flex flex-col bg-background border-e border-border transition-[width] duration-200",
-      isCollapsed ? "w-14" : "w-64"
+      "h-full flex flex-col bg-card border-e border-border transition-[width] duration-200",
+      isCollapsed ? "w-14" : "w-60"
     )}>
       {/* Header */}
       <div className={cn(
-        "flex items-center border-b border-border h-14",
-        isCollapsed ? "justify-center px-2" : "justify-between px-4"
+        "flex items-center h-14",
+        isCollapsed ? "justify-center px-2" : "justify-between ps-5 pe-3"
       )}>
         {!isCollapsed && (
           <div className="flex items-center">
@@ -105,7 +105,7 @@ export const Sidebar = () => {
       </div>
 
       {/* Navigation */}
-      <nav className="flex-1 p-2 space-y-1">
+      <nav className="flex-1 px-3 py-2 space-y-0.5">
         {navigationItems.map((item) => {
           const isActive = location.pathname === item.path;
           const Icon = item.icon;
@@ -115,9 +115,9 @@ export const Sidebar = () => {
               key={item.path}
               variant="ghost"
               className={cn(
-                "w-full justify-start text-start transition-colors",
+                "w-full h-9 justify-start text-start transition-colors",
                 isActive
-                  ? "bg-muted text-primary hover:bg-muted hover:text-primary"
+                  ? "bg-muted text-foreground hover:bg-muted hover:text-foreground"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 isCollapsed ? "px-2 justify-center" : "px-3"
               )}
@@ -128,7 +128,7 @@ export const Sidebar = () => {
                 isCollapsed ? "" : "me-2"
               )} />
               {!isCollapsed && (
-                <span className="text-sm font-medium">{item.label}</span>
+                <span className={cn("text-sm", isActive && "font-medium")}>{item.label}</span>
               )}
             </Button>
           );
@@ -136,7 +136,7 @@ export const Sidebar = () => {
       </nav>
 
       {/* Footer */}
-      <div className="p-2 border-t border-border">
+      <div className="p-3 border-t border-border">
         {!isCollapsed ? (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>

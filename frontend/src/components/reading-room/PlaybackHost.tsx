@@ -58,8 +58,8 @@ export const PlaybackHost = ({ children }: { children: ReactNode }) => {
   const active = currentBook !== null && (onReader || carried);
 
   const value = useMemo<PlaybackHostValue>(
-    () => ({ onReader, slot, setSlot, dockSlot, setDockSlot, reportPlaying, close }),
-    [onReader, slot, dockSlot, reportPlaying, close]
+    () => ({ onReader, slot, setSlot, dockSlot, setDockSlot, reportPlaying, close, dockOpen: carried && !onReader }),
+    [onReader, slot, dockSlot, reportPlaying, close, carried]
   );
 
   return (
