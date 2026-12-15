@@ -1,0 +1,25 @@
+/* /welcome motion: the speaking bars, and the T3 page turn (the letter turns over at its spine). */
+:root { --ob-s: 1; }
+[dir="rtl"] { --ob-s: -1; }
+
+.ob-bars { display: flex; height: 14px; align-items: center; gap: 2px; }
+.ob-bars i { width: 2.5px; height: 5px; border-radius: 2px; background: currentColor; animation: ob-bar 0.8s ease-in-out infinite; }
+.ob-bars i:nth-child(2) { animation-delay: 0.1s; }
+.ob-bars i:nth-child(3) { animation-delay: 0.2s; }
+.ob-bars i:nth-child(4) { animation-delay: 0.3s; }
+.ob-bars i:nth-child(5) { animation-delay: 0.4s; }
+@keyframes ob-bar { 50% { height: 14px; } }
+
+.ob-turn { position: fixed; inset: 0; z-index: 60; display: grid; grid-template-columns: 1fr; pointer-events: none; perspective: 1800px; animation: ob-fade-out 1ms 1450ms forwards; }
+@media (min-width: 1024px) { .ob-turn { grid-template-columns: 1fr 1fr; } }
+.ob-turn-page { transform-origin: right center; backface-visibility: hidden; box-shadow: 0 0 40px rgb(0 0 0 / 0.12); animation: ob-turn 1100ms 300ms cubic-bezier(0.45, 0, 0.25, 1) forwards; }
+[dir="rtl"] .ob-turn-page { transform-origin: left center; }
+.ob-turn-side { animation: ob-fade-out 300ms forwards; }
+@media (min-width: 1024px) { .ob-turn-side { grid-column: 2; } }
+@keyframes ob-turn { 40% { box-shadow: 0 0 60px rgb(0 0 0 / 0.25); } to { transform: rotateY(calc(var(--ob-s) * 170deg)); } }
+@keyframes ob-fade-out { to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ob-bars i { animation: none; height: 9px; }
+  .ob-turn { display: none; }
+}

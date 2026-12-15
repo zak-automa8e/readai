@@ -7,6 +7,8 @@ import Discover from "@/pages/Discover";
 import VoiceStudio from "@/pages/VoiceStudio";
 import Analytics from "@/pages/Analytics";
 import PDFTest from "@/pages/PDFTest";
+import Welcome from "@/pages/Welcome";
+import { WelcomeTurn } from "@/onboarding/WelcomeTurn";
 import { AppLayout } from "@/components/layouts/AppLayout";
 import { ReadingLayout } from "@/components/layouts/ReadingLayout";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
@@ -15,6 +17,7 @@ import { PlaybackHost } from "@/components/reading-room/PlaybackHost";
 export const AppRouter = () => {
   const location = useLocation();
   const isReading = location.pathname === '/read';
+  const isWelcome = location.pathname === '/welcome';
   const isPdfTest = location.pathname === '/pdf-test';
 
   // Non-protected PDF test route
@@ -25,7 +28,10 @@ export const AppRouter = () => {
   return (
     <ProtectedRoute>
       <PlaybackHost>
-        {isReading ? (
+        <WelcomeTurn />
+        {isWelcome ? (
+          <Welcome />
+        ) : isReading ? (
           <ReadingLayout>
             <Index />
           </ReadingLayout>

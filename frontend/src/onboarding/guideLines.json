@@ -1,10 +1,34 @@
 {
   "voice": "Sadaltager",
   "style": "Read calmly and warmly, at an easy pace, like a friend reading a favourite passage aloud.",
+  "voices": [
+    { "id": "Schedar", "pace": "normal", "tone": "warm", "emotion": "calm", "en": "Warm, friendly", "ar": "دافئ وودود" },
+    { "id": "Enceladus", "pace": "normal", "tone": "neutral", "emotion": "calm", "en": "Clear, even", "ar": "واضح ومتّزن" },
+    { "id": "Algieba", "pace": "normal", "tone": "dramatic", "emotion": "enthusiastic", "en": "Expressive", "ar": "معبّر" },
+    { "id": "Alnilam", "pace": "normal", "tone": "professional", "emotion": "serious", "en": "Deep, steady", "ar": "عميق وثابت" }
+  ],
   "lines": [
     { "id": "passage-1", "lang": "ar", "text": "والكتابُ هو الجليسُ الذي لا يُطريك،" },
     { "id": "passage-2", "lang": "ar", "text": "والصديقُ الذي لا يُغريك،" },
     { "id": "passage-3", "lang": "ar", "text": "والرفيقُ الذي لا يَملُّك،" },
-    { "id": "passage-4", "lang": "ar", "text": "والجارُ الذي لا يستبطئك." }
+    { "id": "passage-4", "lang": "ar", "text": "والجارُ الذي لا يستبطئك." },
+
+    { "id": "guide-1-en", "lang": "en", "text": "Welcome. Which language would you like me to speak?" },
+    { "id": "guide-2-en", "lang": "en", "text": "Now choose the voice that will read to you. Tap one to hear it." },
+    { "id": "guide-3-en", "lang": "en", "text": "Last step: give me something to read. Upload a PDF, or start with the sample." },
+    { "id": "guide-4-en", "lang": "en", "text": "Here we go. The book will start reading to you now." },
+    { "id": "guide-1-ar", "lang": "ar", "text": "أهلًا بك. بأيّ لغةٍ تحبّ أن أحدّثك؟" },
+    { "id": "guide-2-ar", "lang": "ar", "text": "والآن اختر الصوت الذي سيقرأ لك. اضغط على أيٍّ منها لتسمعه." },
+    { "id": "guide-3-ar", "lang": "ar", "text": "بقيت خطوةٌ واحدة: أعطني ما أقرؤه. ارفع ملفًّا، أو ابدأ بالكتاب التجريبي." },
+    { "id": "guide-4-ar", "lang": "ar", "text": "هيّا بنا. سيبدأ الكتاب بالقراءة لك الآن." },
+
+    { "id": "voice-schedar-en", "lang": "en", "voice": "Schedar", "text": "Hello. This is how I will read your books to you, page after page." },
+    { "id": "voice-enceladus-en", "lang": "en", "voice": "Enceladus", "text": "Hello. This is how I will read your books to you, page after page." },
+    { "id": "voice-algieba-en", "lang": "en", "voice": "Algieba", "text": "Hello. This is how I will read your books to you, page after page." },
+    { "id": "voice-alnilam-en", "lang": "en", "voice": "Alnilam", "text": "Hello. This is how I will read your books to you, page after page." },
+    { "id": "voice-schedar-ar", "lang": "ar", "voice": "Schedar", "text": "مرحبًا، هكذا سأقرأ لك كتبك، صفحةً بعد صفحة." },
+    { "id": "voice-enceladus-ar", "lang": "ar", "voice": "Enceladus", "text": "مرحبًا، هكذا سأقرأ لك كتبك، صفحةً بعد صفحة." },
+    { "id": "voice-algieba-ar", "lang": "ar", "voice": "Algieba", "text": "مرحبًا، هكذا سأقرأ لك كتبك، صفحةً بعد صفحة." },
+    { "id": "voice-alnilam-ar", "lang": "ar", "voice": "Alnilam", "text": "مرحبًا، هكذا سأقرأ لك كتبك، صفحةً بعد صفحة." }
   ]
 }

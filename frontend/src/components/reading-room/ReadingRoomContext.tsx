@@ -9,6 +9,7 @@ import { usePageAudio } from "./hooks/usePageAudio";
 import { useSegmentPlayback } from "./hooks/useSegmentPlayback";
 import { useBookProcessing, type PlayerKind } from "./hooks/useBookProcessing";
 import { useReadingHeartbeat } from "./hooks/useReadingHeartbeat";
+import { useStartOnArrival } from "./hooks/useStartOnArrival";
 import type { BookMode, ProcessingStatus } from "@/types/segments";
 import { listeningService } from "@/services/listeningService";
 import { loadPosition, storePosition } from "./readingPosition";
@@ -220,6 +221,14 @@ export const ReadingRoomProvider = ({ children }: { children: ReactNode }) => {
   // only: the bar shows no play control for it.
   const audio: PagePlayback | SegmentPlayback =
     player === "legacy" || player === "off" ? { ...pageAudio, kind: "legacy" } : segmentAudio;
+
+  // /welcome hands over "start playing" once; any other way in leaves playback to the listener
+  useStartOnArrival({
+    bookId,
+    ready: player === "segments" && !voice.isLoadingPersonas,
+    unavailable: player === "legacy" || player === "off",
+    start: segmentAudio.handleReadPage,
+  });
 
   // Reading and listening time, for whichever player is in use
   useReadingHeartbeat({ bookId, mode, page: pageNumber, playing: audio.isPlaying, onReader });

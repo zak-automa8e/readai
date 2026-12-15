@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { AlertCircle, CheckCircle2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUI } from "@/contexts/UIContext";
@@ -28,6 +29,7 @@ const input = "min-w-0 flex-1 bg-transparent outline-none";
 export const AuthPage = () => {
   const { signIn, signUp } = useAuth();
   const { lang, setLang } = useUI();
+  const navigate = useNavigate();
   const t = AUTH_COPY[lang];
   const [mode, setMode] = useState<Mode>("in");
   const [busy, setBusy] = useState(false);
@@ -55,9 +57,15 @@ export const AuthPage = () => {
       if (failure) {
         setError(failure.message);
       } else if (up) {
-        setMode("in");
-        setForm((f) => ({ ...f, password: "" }));
-        setNotice(t.created);
+        // A new account signs straight in and lands on the audio-guided onboarding
+        const { error: signInFailure } = await signIn(form.email, form.password);
+        if (signInFailure) {
+          setMode("in");
+          setForm((f) => ({ ...f, password: "" }));
+          setNotice(t.created);
+        } else {
+          navigate("/welcome", { replace: true, state: { onboarding: true } });
+        }
       }
     } catch {
       setError(t.unexpected);
