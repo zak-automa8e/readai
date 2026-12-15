@@ -1,10 +1,8 @@
 import type { Book, BookUnavailable } from './BooksContext';
+import { currentCopy } from '@/i18n';
 
 /** What the card and the reader tell a reader whose book the uploader made private or deleted. */
-export const UNAVAILABLE_MESSAGES: Record<BookUnavailable, string> = {
-  private: "The uploader made this book private",
-  deleted: "The uploader deleted this book",
-};
+export const unavailableMessage = (kind: BookUnavailable): string => currentCopy().reader.view.toasts.unavailable[kind];
 
 /** One row of GET /books/library (a user_books row with its nested book) as a Book. */
 export function toLibraryBook(userBook: any, userId: string): Book {

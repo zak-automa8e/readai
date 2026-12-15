@@ -3,6 +3,7 @@ import { toast } from "@/hooks/use-toast";
 import type { Book } from "@/contexts/BooksContext";
 import { isBookPrivate, listeningService } from "@/services/listeningService";
 import type { BookMode, ProcessingStatus } from "@/types/segments";
+import { currentCopy } from "@/i18n";
 
 /**
  * Which player a book gets: Listen-mode books get the segment player from the start (it shows
@@ -88,7 +89,7 @@ export const useBookProcessing = (book: Book | null, onModeKnown: (mode: BookMod
         try {
           await listeningService.startProcessing(bookId!);
           if (current.status === "none") {
-            toast({ title: "Preparing this book…", description: "Listening starts in about a minute." });
+            toast({ title: currentCopy().reader.view.toasts.preparingTitle, description: currentCopy().reader.view.toasts.preparingBody });
           }
           if (cancelled) return;
           setPlayer("segments");
@@ -97,7 +98,7 @@ export const useBookProcessing = (book: Book | null, onModeKnown: (mode: BookMod
         } catch (error) {
           if (cancelled) return;
           console.warn("Could not start processing", error);
-          if (isBookPrivate(error)) toast({ title: "Book is private", description: error.message, variant: "destructive" });
+          if (isBookPrivate(error)) toast({ title: currentCopy().reader.view.toasts.bookPrivate, description: error.message, variant: "destructive" });
           setStatus(current);
           // No extraction can start (e.g. no PDF): the page player still works
           if (current.status === "none") setPlayer("legacy");

@@ -5,6 +5,7 @@ import { useTheme } from "next-themes";
 import { Button } from "../ui/button";
 import { useReadingRoom } from "./ReadingRoomContext";
 import { ModeSwitch } from "./ModeSwitch";
+import { useT } from "@/i18n";
 
 /** `children` render just before the theme toggle (the mobile room puts its sheet buttons there). */
 export const RoomHeader = ({ children }: { children?: ReactNode }) => {
@@ -12,6 +13,7 @@ export const RoomHeader = ({ children }: { children?: ReactNode }) => {
   const { book } = useReadingRoom();
   const { resolvedTheme, setTheme } = useTheme();
   const isDark = resolvedTheme === "dark";
+  const { reader: { room: t } } = useT();
 
   return (
     <header className="flex h-11 min-w-0 items-center gap-3 border-b border-border bg-card px-2">
@@ -22,7 +24,7 @@ export const RoomHeader = ({ children }: { children?: ReactNode }) => {
         onClick={() => navigate("/library")}
       >
         <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
-        Library
+        {t.back}
       </Button>
       <div className="h-5 w-px shrink-0 bg-border" aria-hidden="true" />
       <div className="flex min-w-0 flex-1 items-baseline gap-2">
@@ -36,8 +38,8 @@ export const RoomHeader = ({ children }: { children?: ReactNode }) => {
         size="icon"
         className="h-8 w-8 shrink-0"
         onClick={() => setTheme(isDark ? "light" : "dark")}
-        aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
-        title={isDark ? "Light theme" : "Dark theme"}
+        aria-label={isDark ? t.switchToLight : t.switchToDark}
+        title={isDark ? t.lightTheme : t.darkTheme}
       >
         {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
       </Button>

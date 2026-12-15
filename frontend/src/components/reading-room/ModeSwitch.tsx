@@ -13,10 +13,11 @@ import {
 import { toast } from "@/hooks/use-toast";
 import type { BookMode } from "@/types/segments";
 import { useReadingRoom } from "./ReadingRoomContext";
+import { useT } from "@/i18n";
 
-const OPTIONS: { value: BookMode; label: string; Icon: typeof BookOpen }[] = [
-  { value: "read", label: "Read", Icon: BookOpen },
-  { value: "listen", label: "Listen", Icon: Headphones },
+const OPTIONS: { value: BookMode; Icon: typeof BookOpen }[] = [
+  { value: "read", Icon: BookOpen },
+  { value: "listen", Icon: Headphones },
 ];
 
 /**
@@ -25,6 +26,8 @@ const OPTIONS: { value: BookMode; label: string; Icon: typeof BookOpen }[] = [
  */
 export const ModeSwitch = () => {
   const { mode, switchMode } = useReadingRoom();
+  const { reader: { room }, common } = useT();
+  const t = room.mode;
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -33,11 +36,11 @@ export const ModeSwitch = () => {
     try {
       await switchMode(next);
       if (next === "read") {
-        toast({ title: "Switched to Read", description: "The audio made so far is kept for when you listen again." });
+        toast({ title: t.switchedTitle, description: t.switchedBody });
       }
     } catch (error) {
       console.warn("Mode switch failed", error);
-      toast({ title: "Could not switch the mode", description: "Try again in a moment.", variant: "destructive" });
+      toast({ title: t.failedTitle, description: t.failedBody, variant: "destructive" });
     } finally {
       setSaving(false);
     }
@@ -51,8 +54,8 @@ export const ModeSwitch = () => {
 
   return (
     <>
-      <div role="radiogroup" aria-label="Book mode" className="flex shrink-0 items-center gap-0.5 rounded-md bg-muted p-0.5">
-        {OPTIONS.map(({ value, label, Icon }) => (
+      <div role="radiogroup" aria-label={t.group} className="flex shrink-0 items-center gap-0.5 rounded-md bg-muted p-0.5">
+        {OPTIONS.map(({ value, Icon }) => (
           <button
             key={value}
             type="button"
@@ -60,13 +63,13 @@ export const ModeSwitch = () => {
             aria-checked={mode === value}
             disabled={saving}
             onClick={() => choose(value)}
-            title={value === "read" ? "Read: the PDF page, chat and notes" : "Listen: read aloud paragraph by paragraph"}
+            title={value === "read" ? t.readHint : t.listenHint}
             className={`flex h-7 items-center gap-1.5 rounded-sm px-2 text-xs transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:opacity-60 ${
               mode === value ? "bg-card text-foreground ring-1 ring-border" : "text-muted-foreground hover:text-foreground"
             }`}
           >
             <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">{label}</span>
+            <span className="hidden sm:inline">{value === "read" ? t.read : t.listen}</span>
           </button>
         ))}
       </div>
@@ -74,15 +77,14 @@ export const ModeSwitch = () => {
       <AlertDialog open={confirming} onOpenChange={setConfirming}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Listen to this book?</AlertDialogTitle>
+            <AlertDialogTitle>{t.confirmTitle}</AlertDialogTitle>
             <AlertDialogDescription>
-              The next pages are prepared as you listen; the first ones take a few seconds. Each page you listen
-              to counts toward your daily pages.
+              {t.confirmBody}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void apply("listen")}>Listen</AlertDialogAction>
+            <AlertDialogCancel>{common.cancel}</AlertDialogCancel>
+            <AlertDialogAction onClick={() => void apply("listen")}>{t.listen}</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

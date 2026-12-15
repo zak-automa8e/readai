@@ -21,14 +21,17 @@ import { VoicePersona } from "@/types/voicePersona";
 import { VoiceCreationModal } from "@/components/voice/VoiceCreationModal";
 import { toast } from "sonner";
 import { formatAgo } from "@/lib/readingProgress";
+import { num, useT } from "@/i18n";
 
 const VoiceStudio = () => {
   const queryClient = useQueryClient();
+  const { lang, common, library, voice: t } = useT();
   const [currentlyPlaying, setCurrentlyPlaying] = useState<string | null>(null);
   const [audioElement, setAudioElement] = useState<HTMLAudioElement | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingPersona, setEditingPersona] = useState<VoicePersona | null>(null);
   const [selectedVoiceId, setSelectedVoiceId] = useState<string | null>(null);
+  const shown = (value: string) => t.values[value] ?? value;
 
   // --- Queries ---
   const { data: personas, isLoading } = useQuery({
@@ -49,17 +52,17 @@ const VoiceStudio = () => {
   const deleteMutation = useMutation({
     mutationFn: voicePersonaService.deletePersona,
     onSuccess: () => {
-      toast.success("Persona deleted");
+      toast.success(t.deleted);
       queryClient.invalidateQueries({ queryKey: ['voice-personas'] });
     },
-    onError: () => toast.error("Failed to delete persona")
+    onError: () => toast.error(t.deleteFailed)
   });
 
   const updateMutation = useMutation({
     mutationFn: (data: { id: string, updates: any }) =>
       voicePersonaService.updatePersona(data.id, data.updates),
     onSuccess: () => {
-      toast.success("Persona updated");
+      toast.success(t.updated);
       queryClient.invalidateQueries({ queryKey: ['voice-personas'] });
     }
   });
@@ -83,7 +86,7 @@ const VoiceStudio = () => {
     if (!url) {
       // Fallback: Generate on the fly (might be slower)
       try {
-        toast.loading("Generating preview...");
+        toast.loading(t.generating);
         const blob = await voicePersonaService.previewVoice({
           base_voice_name: persona.base_voice_name,
           pace: persona.pace,
@@ -93,7 +96,7 @@ const VoiceStudio = () => {
         url = URL.createObjectURL(blob);
         toast.dismiss();
       } catch (e) {
-        toast.error("Could not play preview");
+        toast.error(t.previewFailed);
         return;
       }
     }
@@ -104,7 +107,7 @@ const VoiceStudio = () => {
 
     audio.play().catch(e => {
       console.error("Play error", e);
-      toast.error("Playback failed");
+      toast.error(t.playbackFailed);
     });
 
     audio.onended = () => setCurrentlyPlaying(null);
@@ -112,7 +115,7 @@ const VoiceStudio = () => {
 
   const handleDelete = async (e: MouseEvent, id: string) => {
     e.stopPropagation();
-    if (confirm("Are you sure you want to delete this persona?")) {
+    if (confirm(t.confirmDelete)) {
       deleteMutation.mutate(id);
     }
   };
@@ -130,7 +133,7 @@ const VoiceStudio = () => {
 
   if (isLoading) {
     return (
-      <ContentLayout title="Voice Studio" description="Loading your voices...">
+      <ContentLayout title={t.title} description={t.loadingDescription}>
         <div className="flex items-center justify-center h-64">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
@@ -140,24 +143,24 @@ const VoiceStudio = () => {
 
   return (
     <ContentLayout
-      title="Voice Studio"
-      description="Manage and customize your reading voices"
+      title={t.title}
+      description={t.description}
     >
       <div className="space-y-8">
         {/* Voice Gallery */}
         <section className="space-y-6">
           <div className="flex items-center justify-between">
-            <h2 className="font-serif text-xl font-semibold text-foreground">My Personas</h2>
+            <h2 className="font-serif text-xl font-semibold text-foreground">{t.mine}</h2>
             <Button className="gap-2" onClick={() => setIsCreateOpen(true)}>
               <Plus className="h-4 w-4" />
-              Create New Persona
+              {t.create}
             </Button>
           </div>
 
           {!personas || personas.length === 0 ? (
             <div className="text-center py-12 bg-card border border-border rounded-md">
-              <p className="text-muted-foreground mb-4">You haven't created any voice personas yet.</p>
-              <Button onClick={() => setIsCreateOpen(true)}>Get Started</Button>
+              <p className="text-muted-foreground mb-4">{t.none}</p>
+              <Button onClick={() => setIsCreateOpen(true)}>{t.getStarted}</Button>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -176,27 +179,27 @@ const VoiceStudio = () => {
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <h3 className="font-serif font-semibold text-foreground">{voice.name}</h3>
+                            <h3 dir="auto" className="font-serif font-semibold text-foreground">{voice.name}</h3>
                             {voice.is_featured && (
                               <Crown className="h-4 w-4 text-primary" />
                             )}
                           </div>
                           <p className="text-sm text-muted-foreground">
-                            {voice.base_voice_name} • {voice.emotion}
+                            <bdi>{voice.base_voice_name}</bdi> • {shown(voice.emotion)}
                           </p>
                         </div>
                       </div>
                     </div>
 
                     {/* Voice Description */}
-                    <p className="text-sm text-muted-foreground line-clamp-2 min-h-[40px]">
-                      {voice.description || "No description provided."}
+                    <p dir={voice.description ? "auto" : undefined} className="text-sm text-muted-foreground line-clamp-2 min-h-[40px]">
+                      {voice.description || t.noDescription}
                     </p>
 
                     {/* Tags */}
                     <div className="flex flex-wrap gap-1">
-                      <Badge variant="outline" className="text-xs">{voice.pace}</Badge>
-                      <Badge variant="outline" className="text-xs">{voice.tone}</Badge>
+                      <Badge variant="outline" className="text-xs">{shown(voice.pace)}</Badge>
+                      <Badge variant="outline" className="text-xs">{shown(voice.tone)}</Badge>
                     </div>
 
                     {/* Actions */}
@@ -213,14 +216,14 @@ const VoiceStudio = () => {
                         {currentlyPlaying === voice.id ? (
                           <Pause className="h-3 w-3" />
                         ) : (
-                          <Play className="h-3 w-3" />
+                          <Play className="h-3 w-3 rtl:-scale-x-100" />
                         )}
-                        Preview
+                        {t.preview}
                       </Button>
-                      <Button size="sm" variant="ghost" className="px-2" onClick={(e) => handleEdit(e, voice)}>
+                      <Button size="sm" variant="ghost" className="px-2" aria-label={library.edit} onClick={(e) => handleEdit(e, voice)}>
                         <Edit className="h-3 w-3" />
                       </Button>
-                      <Button size="sm" variant="ghost" className="px-2 text-destructive hover:text-destructive" onClick={(e) => handleDelete(e, voice.id)}>
+                      <Button size="sm" variant="ghost" className="px-2 text-destructive hover:text-destructive" aria-label={common.delete} onClick={(e) => handleDelete(e, voice.id)}>
                         <Trash2 className="h-3 w-3" />
                       </Button>
                     </div>
@@ -235,7 +238,7 @@ const VoiceStudio = () => {
         {selectedVoice && (
           <section className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div className="space-y-6">
-              <h2 className="font-serif text-xl font-semibold text-foreground">Selected Voice</h2>
+              <h2 className="font-serif text-xl font-semibold text-foreground">{t.selected}</h2>
 
               <Card className="shadow-none p-6">
                 <div className="space-y-4">
@@ -245,17 +248,17 @@ const VoiceStudio = () => {
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 className="text-lg font-semibold text-foreground">{selectedVoice.name}</h3>
-                        {selectedVoice.is_default && <Badge>Default</Badge>}
+                        <h3 dir="auto" className="text-lg font-semibold text-foreground">{selectedVoice.name}</h3>
+                        {selectedVoice.is_default && <Badge>{t.isDefault}</Badge>}
                       </div>
                       <p className="text-sm text-muted-foreground">
-                        {selectedVoice.base_voice_name} • {selectedVoice.pace}
+                        <bdi>{selectedVoice.base_voice_name}</bdi> • {shown(selectedVoice.pace)}
                       </p>
                     </div>
                   </div>
 
                   <p className="text-sm text-muted-foreground bg-muted p-3 rounded-md">
-                    <strong>Prompt Logic:</strong> Read in a {selectedVoice.pace} pace, with a {selectedVoice.tone} tone and {selectedVoice.emotion} emotion.
+                    <strong>{t.promptLogic}</strong>{t.promptBody(shown(selectedVoice.pace), shown(selectedVoice.tone), shown(selectedVoice.emotion))}
                   </p>
 
                   <div className="flex gap-3 pt-4">
@@ -263,8 +266,8 @@ const VoiceStudio = () => {
                       className="w-full gap-2"
                       onClick={() => handlePlayPreview(selectedVoice)}
                     >
-                      {currentlyPlaying === selectedVoice.id ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                      {currentlyPlaying === selectedVoice.id ? 'Stop' : 'Play Preview'}
+                      {currentlyPlaying === selectedVoice.id ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 rtl:-scale-x-100" />}
+                      {currentlyPlaying === selectedVoice.id ? t.stop : t.playPreview}
                     </Button>
                     {!selectedVoice.is_default && (
                       <Button
@@ -272,7 +275,7 @@ const VoiceStudio = () => {
                         className="w-full"
                         onClick={() => updateMutation.mutate({ id: selectedVoice.id, updates: { is_default: true } })}
                       >
-                        Set as Default
+                        {t.setDefault}
                       </Button>
                     )}
                   </div>
@@ -282,27 +285,27 @@ const VoiceStudio = () => {
 
             {/* Pages heard in this voice (daily_page_usage) */}
             <div className="space-y-6">
-              <h2 className="font-serif text-xl font-semibold text-foreground">Usage</h2>
+              <h2 className="font-serif text-xl font-semibold text-foreground">{t.usage}</h2>
               <Card className="shadow-none p-6">
                 {usage.isError ? (
-                  <p className="text-sm text-muted-foreground">Couldn't load usage. <button className="text-primary hover:underline" onClick={() => usage.refetch()}>Try again</button></p>
+                  <p className="text-sm text-muted-foreground">{t.usageFailed} <button className="text-primary hover:underline" onClick={() => usage.refetch()}>{t.tryAgain}</button></p>
                 ) : !selectedUsage ? (
-                  <p className="text-sm text-muted-foreground">Loading…</p>
+                  <p className="text-sm text-muted-foreground">{t.loading}</p>
                 ) : (
                   <div className="space-y-3">
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Pages listened</span>
-                      <span className="text-foreground tabular-nums">{selectedUsage.pages}</span>
+                      <span className="text-muted-foreground">{t.pagesListened}</span>
+                      <span className="text-foreground tabular-nums"><bdi>{num(selectedUsage.pages, lang)}</bdi></span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Books</span>
-                      <span className="text-foreground tabular-nums">{selectedUsage.books}</span>
+                      <span className="text-muted-foreground">{t.books}</span>
+                      <span className="text-foreground tabular-nums"><bdi>{num(selectedUsage.books, lang)}</bdi></span>
                     </div>
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">Last listened</span>
-                      <span className="text-foreground">{selectedUsage.lastHeardAt ? formatAgo(selectedUsage.lastHeardAt) : "Not yet"}</span>
+                      <span className="text-muted-foreground">{t.lastListened}</span>
+                      <span className="text-foreground"><bdi>{selectedUsage.lastHeardAt ? formatAgo(selectedUsage.lastHeardAt, lang) : t.notYet}</bdi></span>
                     </div>
-                    <p className="pt-1 text-xs text-muted-foreground">Counts pages heard with this voice's current settings. Editing the voice starts the count again.</p>
+                    <p className="pt-1 text-xs text-muted-foreground">{t.usageNote}</p>
                   </div>
                 )}
               </Card>
@@ -325,4 +328,3 @@ const VoiceStudio = () => {
 };
 
 export default VoiceStudio;
-

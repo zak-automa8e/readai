@@ -1,6 +1,7 @@
 import { Headphones } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
-import { formatResetTime, usePlan } from "@/hooks/usePlan";
+import { usePlan } from "@/hooks/usePlan";
+import { localeOf, num, useT } from "@/i18n";
 
 /**
  * "3 / 10 pages today": the pages listened to today against the plan's daily limit. A page counts
@@ -8,10 +9,11 @@ import { formatResetTime, usePlan } from "@/hooks/usePlan";
  */
 export const DailyPagesChip = ({ limitReached = false }: { limitReached?: boolean }) => {
   const { data: plan } = usePlan();
+  const { reader: { room: { daily: t } }, lang, dir } = useT();
   if (!plan) return null;
 
   const atLimit = limitReached || plan.remainingToday === 0;
-  const resets = formatResetTime(plan.resetsAt);
+  const resets = new Date(plan.resetsAt).toLocaleTimeString(localeOf(lang) ?? [], { hour: "2-digit", minute: "2-digit" });
 
   return (
     <Tooltip>
@@ -25,21 +27,20 @@ export const DailyPagesChip = ({ limitReached = false }: { limitReached?: boolea
           }
           aria-label={
             atLimit
-              ? `Daily limit reached: ${plan.usedToday} of ${plan.limit} pages today. Starts over at ${resets}.`
-              : `${plan.usedToday} of ${plan.limit} pages listened to today`
+              ? t.limitLabel(plan.usedToday, plan.limit, resets)
+              : t.usedLabel(plan.usedToday, plan.limit)
           }
         >
           <Headphones className="h-3.5 w-3.5" aria-hidden="true" />
-          {atLimit && <span>Daily limit reached ·</span>}
-          <span dir="ltr">
-            {plan.usedToday} / {plan.limit}
-          </span>
-          {!atLimit && <span>pages today</span>}
+          {atLimit && <span>{t.limitShort}</span>}
+          <bdi dir="ltr">
+            <bdi>{num(plan.usedToday, lang)}</bdi> / <bdi>{num(plan.limit, lang)}</bdi>
+          </bdi>
+          {!atLimit && <span>{t.today}</span>}
         </span>
       </TooltipTrigger>
-      <TooltipContent side="top" className="max-w-64">
-        {plan.name} plan: {plan.limit} pages of listening a day. A page counts once a day, the first time its audio
-        plays. Reading never counts. Starts over at <span dir="ltr">{resets}</span>.
+      <TooltipContent side="top" className="max-w-64" dir={dir}>
+        {t.tip(plan.name, plan.limit)}<bdi dir="ltr">{resets}</bdi>.
       </TooltipContent>
     </Tooltip>
   );

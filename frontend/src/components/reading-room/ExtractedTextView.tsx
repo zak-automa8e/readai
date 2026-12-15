@@ -4,6 +4,7 @@ import type { Segment } from "@/types/segments";
 import { usePlayback, useReadingRoom } from "./ReadingRoomContext";
 import { pageAt } from "./hooks/useSegmentPlayback";
 import { SelectionPopover } from "./SelectionPopover";
+import { useT } from "@/i18n";
 
 const TEXT_SELECTOR = "[data-segment-text]";
 
@@ -62,13 +63,16 @@ const pageAtTop = (scroller: HTMLElement, content: HTMLElement) => {
   return page;
 };
 
-const PageDivider =({ page }: { page: number }) => (
-  <div className="mb-4 mt-6 flex items-center gap-3 text-xs text-muted-foreground first:mt-0" aria-label={`Page ${page}`}>
-    <span className="h-px flex-1 bg-border" aria-hidden="true" />
-    <span dir="ltr" className="font-sans tabular-nums">p. {page}</span>
-    <span className="h-px flex-1 bg-border" aria-hidden="true" />
-  </div>
-);
+const PageDivider = ({ page }: { page: number }) => {
+  const { reader: { view: { text: t } } } = useT();
+  return (
+    <div className="mb-4 mt-6 flex items-center gap-3 text-xs text-muted-foreground first:mt-0" aria-label={t.pageLabel(page)}>
+      <span className="h-px flex-1 bg-border" aria-hidden="true" />
+      <bdi className="font-sans tabular-nums">{t.pageMark(page)}</bdi>
+      <span className="h-px flex-1 bg-border" aria-hidden="true" />
+    </div>
+  );
+};
 
 interface ParagraphProps {
   segment: Segment;
@@ -125,6 +129,7 @@ Paragraph.displayName = "Paragraph";
 export const ExtractedTextView = ({ visible }: { visible: boolean }) => {
   const { pageNumber, goToPage } = useReadingRoom();
   const playback = usePlayback();
+  const { reader: { view: { text: t } } } = useT();
   const scrollRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -203,10 +208,10 @@ export const ExtractedTextView = ({ visible }: { visible: boolean }) => {
         {preparing ? (
           <span className="flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin" />
-            Preparing the next pages…
+            {t.preparing}
           </span>
         ) : (
-          "No text for this page yet."
+          t.none
         )}
       </div>
     );
@@ -230,7 +235,7 @@ export const ExtractedTextView = ({ visible }: { visible: boolean }) => {
             <PageDivider page={section.page} />
             {!section.segments.length && (
               <p className="flex min-h-48 items-center justify-center text-sm text-muted-foreground">
-                {section.built ? "No text on this page." : "This page isn't prepared yet."}
+                {section.built ? t.noneHere : t.notReady}
               </p>
             )}
             {section.segments.map((segment) => (

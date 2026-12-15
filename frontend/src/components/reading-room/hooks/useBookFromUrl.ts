@@ -1,7 +1,8 @@
 import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useBooks } from "@/contexts/BooksContext";
-import { UNAVAILABLE_MESSAGES } from "@/contexts/libraryBook";
+import { unavailableMessage } from "@/contexts/libraryBook";
+import { currentCopy } from "@/i18n";
 import { toast } from "@/hooks/use-toast";
 
 /** The reader's address for one book; a reload or a copied link reopens it. */
@@ -33,7 +34,7 @@ export function useBookFromUrl() {
     if (!libraryLoaded) return;
     const book = books.find((b) => b.id === wanted);
     if (book?.unavailable) {
-      toast({ title: UNAVAILABLE_MESSAGES[book.unavailable], description: "You can remove it from your library." });
+      toast({ title: unavailableMessage(book.unavailable), description: currentCopy().reader.view.toasts.unavailableBody });
       navigate("/library", { replace: true });
     } else if (book) setCurrentBook(book);
     else navigate("/library", { replace: true });

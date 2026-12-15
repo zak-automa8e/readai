@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useReadingRoom, type PdfDocument } from "./ReadingRoomContext";
+import { num, useT } from "@/i18n";
 
 const THUMB_WIDTH_PX = 120;
 /** About two thumbnails above and below the viewport render; everything else is an empty slot. */
@@ -41,6 +42,7 @@ interface PageThumbnailProps {
  * PDF proxy: react-pdf's <Page> refuses to mount outside its <Document>.
  */
 const PageThumbnail = memo(({ pdf, pageNumber, isCurrent, defaultAspect, root, onSelect }: PageThumbnailProps) => {
+  const { reader: { view: { thumbs: t } }, lang } = useT();
   const [itemRef, near] = useNearViewport(root);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [aspect, setAspect] = useState(defaultAspect);
@@ -88,7 +90,7 @@ const PageThumbnail = memo(({ pdf, pageNumber, isCurrent, defaultAspect, root, o
           type="button"
           onClick={() => onSelect(pageNumber)}
           tabIndex={isCurrent ? 0 : -1}
-          aria-label={`Go to page ${pageNumber}`}
+          aria-label={t.goTo(pageNumber)}
           aria-current={isCurrent ? "page" : undefined}
           className={`block w-full overflow-hidden rounded-sm bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
             isCurrent ? "ring-2 ring-primary" : "ring-1 ring-border hover:ring-muted-foreground"
@@ -99,7 +101,7 @@ const PageThumbnail = memo(({ pdf, pageNumber, isCurrent, defaultAspect, root, o
         </button>
       </div>
       <span className={`font-serif text-xs tabular-nums ${isCurrent ? "font-medium text-foreground" : "text-muted-foreground"}`}>
-        {pageNumber}
+        {num(pageNumber, lang)}
       </span>
     </li>
   );
@@ -108,6 +110,7 @@ PageThumbnail.displayName = "PageThumbnail";
 
 /** Windowed thumbnail strip; the current page is outlined and kept in view. */
 export const ThumbnailList = () => {
+  const { reader: { view: { thumbs: t } } } = useT();
   const { pdf, numPages, pageNumber, goToPage, panes } = useReadingRoom();
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const [baseAspect, setBaseAspect] = useState<number | null>(null);
@@ -162,12 +165,12 @@ export const ThumbnailList = () => {
   }, []);
 
   if (!pdf || !numPages || baseAspect === null) {
-    return <p className="p-4 text-sm text-muted-foreground">Loading pages...</p>;
+    return <p className="p-4 text-sm text-muted-foreground">{t.loading}</p>;
   }
 
   return (
     <div ref={setScroller} className="relative h-full overflow-y-auto [scrollbar-gutter:stable]">
-      <ol aria-label="Pages" onKeyDown={onKeyDown} className="flex flex-col items-center gap-4 p-4">
+      <ol aria-label={t.label} onKeyDown={onKeyDown} className="flex flex-col items-center gap-4 p-4">
         {pages.map(page => (
           <PageThumbnail
             key={page}

@@ -1,0 +1,83 @@
+import { defineCopy } from "./define";
+import { num } from "./format";
+
+const n = (value: number) => num(value, "ar");
+
+/** The page canvas, the extracted-text view, thumbnails and the phone sheets. */
+export const READER_VIEW = defineCopy({
+  canvas: {
+    loadingLabel: "Loading PDF", loading: "Loading PDF...", loadError: "Error loading PDF. Please try again.",
+    private: "The owner made this book private.", cannotOpen: "This book's PDF could not be opened.",
+    privateNote: "Your notes and progress are kept in your library.", tryAgain: "Try again in a moment.",
+    back: "Back to Library",
+  },
+  viewSwitch: { label: "View", pdf: "PDF", text: "Text" },
+  text: {
+    pageLabel: (page: number) => `Page ${page}`, pageMark: (page: number) => `p. ${page}`,
+    preparing: "Preparing the next pages…", none: "No text for this page yet.",
+    noneHere: "No text on this page.", notReady: "This page isn't prepared yet.",
+  },
+  thumbs: { loading: "Loading pages...", goTo: (page: number) => `Go to page ${page}`, label: "Pages" },
+  sheets: { rail: "Pages, outline and notes", assistant: "Assistant", forThisBook: (title: string) => `${title} for this book` },
+  toasts: {
+    unavailableBody: "You can remove it from your library.",
+    unavailable: { private: "The uploader made this book private", deleted: "The uploader deleted this book" },
+    preparingTitle: "Preparing this book…", preparingBody: "Listening starts in about a minute.",
+    bookPrivate: "Book is private",
+    limitTitle: "Today's listening limit is reached", limitBody: "Reading, the text view and chat still work.",
+    cannotPlayPart: "Could not play this part", tryAgain: "Try again in a moment.",
+    pdfLoadError: "PDF Load Error", pdfLoadFailed: (reason: string) => `Failed to load PDF: ${reason}`,
+    preparingNext: "Preparing Next Page", preloading: (page: number) => `Pre-loading page ${page}...`,
+    nextReady: "Next Page Ready", nextReadyBody: (page: number) => `Page ${page} is prepared for playback.`,
+    error: "Error", playbackError: "Playback Error", couldNotPlay: "Could not play audio.",
+    couldNotPlayWith: (reason: string) => `Could not play audio: ${reason}`,
+    areaNotFound: "Reading area not found.",
+    captureFailed: "Capture Failed", captureFailedBody: "Could not capture the current page content.",
+    blankSkipped: "Blank Page Skipped", blankSkippedBody: (page: number) => `Page ${page} has nothing to read.`,
+    noText: "No Text Found", noTextBody: "Could not find any text on the current page.",
+    connection: "Connection Error", noBackend: "Cannot connect to backend server. Is it running?",
+    textCached: "Text Loaded from Cache", textCachedBody: "Previously processed text loaded instantly.",
+    rateLimit: "Rate Limit Reached", rateLimitBody: "Text-to-speech API rate limit reached. Please try again later.",
+    noAudioBackend: "Cannot connect to backend server for audio generation.",
+    audioCached: "Audio Loaded from Cache", audioCachedBody: "Previously generated audio loaded instantly.",
+    readingFailed: "Reading Failed", unknown: "An unknown error occurred.",
+  },
+})({
+  canvas: {
+    loadingLabel: "جارٍ تحميل ملف PDF", loading: "جارٍ تحميل ملف PDF...", loadError: "تعذّر تحميل ملف PDF. حاول مجددًا.",
+    private: "جعله صاحبه خاصًا.", cannotOpen: "تعذّر فتح ملف PDF لهذا الكتاب.",
+    privateNote: "تبقى ملاحظاتك وتقدّمك محفوظة في مكتبتك.", tryAgain: "حاول مجددًا بعد قليل.",
+    back: "العودة إلى المكتبة",
+  },
+  viewSwitch: { label: "العرض", pdf: "PDF", text: "النص" },
+  text: {
+    pageLabel: (page: number) => `الصفحة ${n(page)}`, pageMark: (page: number) => `ص ${n(page)}`,
+    preparing: "جارٍ تجهيز الصفحات التالية…", none: "لا يوجد نص لهذه الصفحة بعد.",
+    noneHere: "لا يوجد نص في هذه الصفحة.", notReady: "لم تُجهَّز هذه الصفحة بعد.",
+  },
+  thumbs: { loading: "جارٍ تحميل الصفحات...", goTo: (page: number) => `الانتقال إلى الصفحة ${n(page)}`, label: "الصفحات" },
+  sheets: { rail: "الصفحات والمحتويات والملاحظات", assistant: "المساعد", forThisBook: (title: string) => `${title} لهذا الكتاب` },
+  toasts: {
+    unavailableBody: "يمكنك إزالته من مكتبتك.",
+    unavailable: { private: "جعل صاحبه هذا الكتاب خاصًا", deleted: "حذف صاحبه هذا الكتاب" },
+    preparingTitle: "جارٍ تجهيز هذا الكتاب…", preparingBody: "يبدأ الاستماع خلال نحو دقيقة.",
+    bookPrivate: "الكتاب خاص",
+    limitTitle: "بلغت حد الاستماع لهذا اليوم", limitBody: "تبقى القراءة وعرض النص والمحادثة متاحة.",
+    cannotPlayPart: "تعذّر تشغيل هذا الجزء", tryAgain: "حاول مجددًا بعد قليل.",
+    pdfLoadError: "تعذّر تحميل ملف PDF", pdfLoadFailed: (reason: string) => `تعذّر تحميل ملف PDF: ${reason}`,
+    preparingNext: "جارٍ تجهيز الصفحة التالية", preloading: (page: number) => `جارٍ تحميل الصفحة ${n(page)} مسبقًا...`,
+    nextReady: "الصفحة التالية جاهزة", nextReadyBody: (page: number) => `الصفحة ${n(page)} جاهزة للتشغيل.`,
+    error: "خطأ", playbackError: "خطأ في التشغيل", couldNotPlay: "تعذّر تشغيل الصوت.",
+    couldNotPlayWith: (reason: string) => `تعذّر تشغيل الصوت: ${reason}`,
+    areaNotFound: "تعذّر العثور على منطقة القراءة.",
+    captureFailed: "تعذّر التقاط الصفحة", captureFailedBody: "تعذّر التقاط محتوى الصفحة الحالية.",
+    blankSkipped: "تم تخطي صفحة فارغة", blankSkippedBody: (page: number) => `لا شيء للقراءة في الصفحة ${n(page)}.`,
+    noText: "لم يُعثر على نص", noTextBody: "لم نعثر على أي نص في الصفحة الحالية.",
+    connection: "تعذّر الاتصال", noBackend: "تعذّر الاتصال بالخادم. هل هو قيد التشغيل؟",
+    textCached: "حُمّل النص من الذاكرة المؤقتة", textCachedBody: "حُمّل النص الذي عولج سابقًا على الفور.",
+    rateLimit: "بلغت حد الطلبات", rateLimitBody: "بلغت خدمة تحويل النص إلى كلام حد الطلبات. حاول مجددًا لاحقًا.",
+    noAudioBackend: "تعذّر الاتصال بالخادم لتوليد الصوت.",
+    audioCached: "حُمّل الصوت من الذاكرة المؤقتة", audioCachedBody: "حُمّل الصوت الذي وُلّد سابقًا على الفور.",
+    readingFailed: "تعذّرت القراءة", unknown: "حدث خطأ غير معروف.",
+  },
+});

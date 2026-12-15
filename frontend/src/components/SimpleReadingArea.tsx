@@ -3,10 +3,12 @@ import { useBooks } from "../contexts/BooksContext";
 import { useNavigate } from "react-router-dom";
 import { Button } from "./ui/button";
 import { ChevronLeft } from "lucide-react";
+import { useT } from "@/i18n";
 
 export const SimpleReadingArea = () => {
   const { currentBook } = useBooks();
   const navigate = useNavigate();
+  const { reader: { assistant: { simple: t } } } = useT();
 
   if (!currentBook?.pdf_url) {
     return (
@@ -19,12 +21,12 @@ export const SimpleReadingArea = () => {
             className="me-4"
           >
             <ChevronLeft className="h-4 w-4 me-1 rtl:rotate-180" />
-            Back to Library
+            {t.back}
           </Button>
-          <h1 className="text-lg font-semibold">No PDF available</h1>
+          <h1 className="text-lg font-semibold">{t.noPdf}</h1>
         </div>
         <div className="flex-1 flex items-center justify-center">
-          <p className="text-muted-foreground">Please select a book to read</p>
+          <p className="text-muted-foreground">{t.selectBook}</p>
         </div>
       </div>
     );
@@ -41,7 +43,7 @@ export const SimpleReadingArea = () => {
           className="me-4"
         >
           <ChevronLeft className="h-4 w-4 me-1 rtl:rotate-180" />
-          Back to Library
+          {t.back}
         </Button>
         <div className="flex-1">
           <h1 className="text-lg font-semibold">{currentBook.title}</h1>
@@ -58,7 +60,7 @@ export const SimpleReadingArea = () => {
           width="100%"
           height="100%"
           style={{ border: 'none', borderRadius: '8px' }}
-          title={`PDF Viewer - ${currentBook.title}`}
+          title={t.viewer(currentBook.title)}
           loading="lazy"
         >
           {/* Fallback for browsers that don't support iframe */}
@@ -70,14 +72,14 @@ export const SimpleReadingArea = () => {
             className="rounded-lg"
           >
             <div className="flex flex-col items-center justify-center h-full space-y-4">
-              <p>Your browser doesn't support inline PDF viewing.</p>
+              <p>{t.unsupported}</p>
               <Button asChild>
                 <a 
                   href={currentBook.pdf_url} 
                   target="_blank" 
                   rel="noopener noreferrer"
                 >
-                  Open PDF in New Tab
+                  {t.openTab}
                 </a>
               </Button>
             </div>

@@ -6,12 +6,14 @@ import { useNotes } from "@/contexts/NotesContext";
 import { Button } from "../ui/button";
 import { useReadingRoom } from "./ReadingRoomContext";
 import { EXPLAIN_ACTIONS, useAssistant } from "./AssistantContext";
+import { useT } from "@/i18n";
 
 /** Explain tab: the selected passage, quick actions on it, and the latest answer. */
 export const ExplainTab = () => {
   const { book } = useReadingRoom();
   const { explainRequest: request, explain, conversation } = useAssistant();
   const { createNote } = useNotes();
+  const { reader: { assistant: { explain: t } } } = useT();
   const [saving, setSaving] = useState(false);
   const [savedId, setSavedId] = useState<number | null>(null);
 
@@ -21,7 +23,7 @@ export const ExplainTab = () => {
     return (
       <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-sm text-muted-foreground">
         <Sparkles className="h-5 w-5" />
-        <p>Select text on the page to explain it.</p>
+        <p>{t.empty}</p>
       </div>
     );
   }
@@ -48,14 +50,14 @@ export const ExplainTab = () => {
     <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto">
       <figure className="rounded-md border border-border bg-card p-3">
         <figcaption className="mb-1 font-serif text-xs tabular-nums text-muted-foreground">
-          Page {passage.pageNumber}
+          {t.page(passage.pageNumber)}
         </figcaption>
         <blockquote dir="auto" className="line-clamp-6 text-start font-serif text-sm leading-relaxed">
           {passage.text}
         </blockquote>
       </figure>
 
-      <div className="flex flex-wrap gap-1" role="group" aria-label="Ask about this passage">
+      <div className="flex flex-wrap gap-1" role="group" aria-label={t.group}>
         {EXPLAIN_ACTIONS.map(item => (
           <Button
             key={item.action}
@@ -66,24 +68,24 @@ export const ExplainTab = () => {
             aria-pressed={item.action === action}
             onClick={() => explain(passage, item.action)}
           >
-            {item.label}
+            {t.actions[item.action]}
           </Button>
         ))}
       </div>
 
       <div className="rounded-md border border-border bg-card p-3" aria-live="polite">
         {busy && status === "queued" && conversation.uploadError ? (
-          <p className="text-sm text-destructive">The book could not be prepared for chat: {conversation.uploadError}</p>
+          <p className="text-sm text-destructive">{t.uploadFailed}{conversation.uploadError}</p>
         ) : (
           busy && (
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
-              {status === "queued" ? "Preparing the book for chat..." : "Thinking..."}
+              {status === "queued" ? t.preparing : t.thinking}
             </p>
           )
         )}
         {status === "error" && (
-          <p className="text-sm text-destructive">No answer this time. Try again, or ask in Chat.</p>
+          <p className="text-sm text-destructive">{t.noAnswer}</p>
         )}
         {status === "done" && reply && (
           <>
@@ -94,7 +96,7 @@ export const ExplainTab = () => {
               <ReactMarkdown remarkPlugins={[remarkGfm]}>{reply}</ReactMarkdown>
             </div>
             <div className="mt-3 flex items-center justify-between gap-2 border-t border-border pt-2">
-              <span className="text-xs text-muted-foreground">Also in Chat history</span>
+              <span className="text-xs text-muted-foreground">{t.inHistory}</span>
               <Button
                 variant="ghost"
                 size="sm"
@@ -103,7 +105,7 @@ export const ExplainTab = () => {
                 disabled={saving || savedId === request.id}
               >
                 {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <StickyNote className="h-4 w-4" />}
-                {savedId === request.id ? "Saved" : "Save as note"}
+                {savedId === request.id ? t.saved : t.saveAsNote}
               </Button>
             </div>
           </>

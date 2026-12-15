@@ -9,6 +9,7 @@ import { CanvasPane } from "./CanvasPane";
 import { CanvasViews } from "./CanvasViews";
 import { AIPane } from "./AIPane";
 import { NowPlayingBar } from "./NowPlayingBar";
+import { useT } from "@/i18n";
 
 const Sheet = ({
   open,
@@ -20,15 +21,18 @@ const Sheet = ({
   onClose: () => void;
   title: string;
   children: ReactNode;
-}) => (
-  <Drawer open={open} onOpenChange={next => !next && onClose()} shouldScaleBackground={false}>
-    <DrawerContent className="h-[85dvh]">
-      <DrawerTitle className="sr-only">{title}</DrawerTitle>
-      <DrawerDescription className="sr-only">{title} for this book</DrawerDescription>
-      <div className="mt-2 min-h-0 flex-1 border-t border-border">{children}</div>
-    </DrawerContent>
-  </Drawer>
-);
+}) => {
+  const { reader: { view: { sheets: { forThisBook } } } } = useT();
+  return (
+    <Drawer open={open} onOpenChange={next => !next && onClose()} shouldScaleBackground={false}>
+      <DrawerContent className="h-[85dvh]">
+        <DrawerTitle className="sr-only">{title}</DrawerTitle>
+        <DrawerDescription className="sr-only">{forThisBook(title)}</DrawerDescription>
+        <div className="mt-2 min-h-0 flex-1 border-t border-border">{children}</div>
+      </DrawerContent>
+    </Drawer>
+  );
+};
 
 /**
  * Reading room under 768px: one page pane, the now-playing bar, and the rail and assistant as
@@ -36,6 +40,7 @@ const Sheet = ({
  */
 export const MobileReadingRoom = () => {
   const { roomRef, pageNumber, panes } = useReadingRoom();
+  const { reader: { view: { sheets: t } } } = useT();
   const { mobileSheet, setMobileSheet } = panes;
   const closeSheet = () => setMobileSheet(null);
 
@@ -52,8 +57,8 @@ export const MobileReadingRoom = () => {
           size="icon"
           className="h-8 w-8 shrink-0 text-muted-foreground"
           onClick={() => setMobileSheet("rail")}
-          aria-label="Pages, outline and notes"
-          title="Pages, outline and notes"
+          aria-label={t.rail}
+          title={t.rail}
         >
           <LayoutGrid className="h-4 w-4" />
         </Button>
@@ -62,8 +67,8 @@ export const MobileReadingRoom = () => {
           size="icon"
           className="h-8 w-8 shrink-0 text-muted-foreground"
           onClick={() => setMobileSheet("ai")}
-          aria-label="Assistant"
-          title="Assistant"
+          aria-label={t.assistant}
+          title={t.assistant}
         >
           <MessageSquare className="h-4 w-4" />
         </Button>
@@ -77,10 +82,10 @@ export const MobileReadingRoom = () => {
 
       <NowPlayingBar compact />
 
-      <Sheet open={mobileSheet === "rail"} onClose={closeSheet} title="Pages, outline and notes">
+      <Sheet open={mobileSheet === "rail"} onClose={closeSheet} title={t.rail}>
         <LeftRail onClose={closeSheet} />
       </Sheet>
-      <Sheet open={mobileSheet === "ai"} onClose={closeSheet} title="Assistant">
+      <Sheet open={mobileSheet === "ai"} onClose={closeSheet} title={t.assistant}>
         <AIPane onClose={closeSheet} />
       </Sheet>
     </div>

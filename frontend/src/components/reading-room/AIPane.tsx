@@ -6,11 +6,12 @@ import { NotesWindow } from "../NotesWindow";
 import { ExplainTab } from "./ExplainTab";
 import { useReadingRoom } from "./ReadingRoomContext";
 import type { AITab } from "./hooks/usePaneLayout";
+import { useT } from "@/i18n";
 
-const TABS: { value: AITab; label: string; icon: typeof MessageSquare }[] = [
-  { value: "chat", label: "Chat", icon: MessageSquare },
-  { value: "notes", label: "Notes", icon: StickyNote },
-  { value: "explain", label: "Explain", icon: Sparkles },
+const TABS: { value: AITab; icon: typeof MessageSquare }[] = [
+  { value: "chat", icon: MessageSquare },
+  { value: "notes", icon: StickyNote },
+  { value: "explain", icon: Sparkles },
 ];
 
 const contentClass =
@@ -19,12 +20,14 @@ const contentClass =
 /** Right pane: Chat | Notes | Explain over the book's shared conversation (AssistantContext). */
 export const AIPane = ({ onClose }: { onClose?: () => void }) => {
   const { panes } = useReadingRoom();
+  const { reader: { assistant: t }, common, dir } = useT();
   const CollapseIcon = onClose ? X : PanelRightClose;
-  const collapseLabel = onClose ? "Close" : "Collapse assistant";
+  const collapseLabel = onClose ? common.close : t.collapse;
 
   return (
     <Tabs
       value={panes.aiTab}
+      dir={dir}
       onValueChange={(value) => panes.setAITab(value as AITab)}
       className="flex h-full min-w-0 flex-col"
     >
@@ -40,10 +43,10 @@ export const AIPane = ({ onClose }: { onClose?: () => void }) => {
           <CollapseIcon className={onClose ? "h-4 w-4" : "h-4 w-4 rtl:rotate-180"} />
         </Button>
         <TabsList className="grid h-8 min-w-0 flex-1 grid-cols-3 p-0.5">
-          {TABS.map(({ value, label, icon: Icon }) => (
-            <TabsTrigger key={value} value={value} className="h-7 min-w-0 gap-1 px-1" title={label}>
+          {TABS.map(({ value, icon: Icon }) => (
+            <TabsTrigger key={value} value={value} className="h-7 min-w-0 gap-1 px-1" title={t.tabs[value]}>
               <Icon className="h-4 w-4 shrink-0" />
-              <span className="truncate">{label}</span>
+              <span className="truncate">{t.tabs[value]}</span>
             </TabsTrigger>
           ))}
         </TabsList>

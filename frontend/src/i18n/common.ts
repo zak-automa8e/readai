@@ -44,6 +44,7 @@ export const COMMON = defineCopy({
   bookDeleted: "Book deleted.", bookRemoved: "Book removed from your library.", bookUpdated: "Book updated successfully",
   loadFailed: "Failed to load library", addFailed: "Failed to add book", createFailed: "Failed to create book",
   uploadFailed: "Failed to upload PDF", removeFailed: "Failed to remove book", updateFailed: "Failed to update book",
+  exporting: "Exporting…", exportFailed: "Export failed", exportFailedBody: "Couldn't download your reading time. Try again.",
 })({
   cancel: "إلغاء", close: "إغلاق", delete: "حذف", remove: "إزالة",
   error: "خطأ", success: "تم بنجاح",
@@ -74,4 +75,5 @@ export const COMMON = defineCopy({
   bookDeleted: "حُذف الكتاب.", bookRemoved: "أُزيل الكتاب من مكتبتك.", bookUpdated: "حُدّثت بيانات الكتاب.",
   loadFailed: "تعذّر تحميل المكتبة", addFailed: "تعذّرت إضافة الكتاب", createFailed: "تعذّر إنشاء الكتاب",
   uploadFailed: "تعذّر رفع الملف", removeFailed: "تعذّرت إزالة الكتاب", updateFailed: "تعذّر تحديث بيانات الكتاب",
+  exporting: "جارٍ التصدير…", exportFailed: "تعذّر التصدير", exportFailedBody: "تعذّر تنزيل وقت قراءتك. أعد المحاولة.",
 });

@@ -9,6 +9,7 @@ import { useSegmentText } from "./useSegmentText";
 import { useSegmentClips } from "./useSegmentClips";
 import { useBookTimeline } from "./useBookTimeline";
 import { useAudioPauseNotice } from "./useAudioPauseNotice";
+import { currentCopy } from "@/i18n";
 
 export { pageAt } from "./segmentPlaybackUtils";
 
@@ -39,11 +40,6 @@ interface Params {
 /** Load more text once the reading is this many paragraphs from the end of what is loaded. */
 const PRELOAD_TEXT_MARGIN = 20;
 const MAX_REPLANS = 3;
-const LIMIT_TOAST = {
-  title: "Today's listening limit is reached",
-  description: "Reading, the text view and chat still work.",
-};
-
 export const useSegmentPlayback = ({
   enabled,
   book,
@@ -119,7 +115,8 @@ export const useSegmentPlayback = ({
     setLimit(info);
     setStatus("limit");
     updatePlanUsage(info);
-    toast({ ...LIMIT_TOAST, variant: "destructive" });
+    const t = currentCopy().reader.view.toasts;
+    toast({ title: t.limitTitle, description: t.limitBody, variant: "destructive" });
   }, [setStatus, stopAudio, updatePlanUsage]);
 
   // ---------------------------------------------------------------- planning and clips
@@ -229,7 +226,7 @@ export const useSegmentPlayback = ({
         if (!live()) return;
         if (clip === "limit") {
           const quota = { used: plan.usedToday, limit: plan.limit, plan: plan.plan };
-          return reachLimit({ error: "DAILY_LIMIT_REACHED", message: LIMIT_TOAST.title, ...quota });
+          return reachLimit({ error: "DAILY_LIMIT_REACHED", message: currentCopy().reader.view.toasts.limitTitle, ...quota });
         }
         if (!clip) {
           replans += 1;
@@ -247,10 +244,11 @@ export const useSegmentPlayback = ({
       // Signed out (the renewal was refused): the sign-in prompt says so, not the player
       if (error instanceof ListeningApiError && error.status === 401) return;
       if (isBookPrivate(error)) {
-        toast({ title: "Book is private", description: error.message, variant: "destructive" });
+        toast({ title: currentCopy().reader.view.toasts.bookPrivate, description: error.message, variant: "destructive" });
         return;
       }
-      toast({ title: "Could not play this part", description: "Try again in a moment.", variant: "destructive" });
+      const t = currentCopy().reader.view.toasts;
+      toast({ title: t.cannotPlayPart, description: t.tryAgain, variant: "destructive" });
     }
   }, [bookId, fetchClip, noteAnswer, preloadAfter, reachLimit, setStatus, startClip, waitForText, waitUntilSettled]);
   runFromRef.current = runFrom;

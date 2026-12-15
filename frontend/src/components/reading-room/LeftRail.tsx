@@ -6,28 +6,31 @@ import { ThumbnailList } from "./ThumbnailList";
 import { OutlineList } from "./OutlineList";
 import { RailNotes } from "./RailNotes";
 import type { RailTab } from "./hooks/usePaneLayout";
+import { useT } from "@/i18n";
 
 /** Left pane: page thumbnails, document outline, and notes by page. */
 export const LeftRail = ({ onClose }: { onClose?: () => void }) => {
   const { panes } = useReadingRoom();
+  const { reader: { room: t }, common, dir } = useT();
   const CollapseIcon = onClose ? X : PanelLeftClose;
-  const collapseLabel = onClose ? "Close" : "Collapse rail";
+  const collapseLabel = onClose ? common.close : t.collapseRail;
 
   return (
     <Tabs
       value={panes.railTab}
+      dir={dir}
       onValueChange={(value) => panes.setRailTab(value as RailTab)}
       className="flex h-full min-w-0 flex-col"
     >
       <div className="flex h-11 shrink-0 items-center gap-1 border-b border-border px-2">
         <TabsList className="h-8 min-w-0 flex-1 justify-start bg-transparent p-0">
-          <TabsTrigger value="pages" className="h-8 px-2" aria-label="Pages" title="Pages">
+          <TabsTrigger value="pages" className="h-8 px-2" aria-label={t.railTabs.pages} title={t.railTabs.pages}>
             <LayoutGrid className="h-4 w-4" />
           </TabsTrigger>
-          <TabsTrigger value="outline" className="h-8 px-2" aria-label="Outline" title="Outline">
+          <TabsTrigger value="outline" className="h-8 px-2" aria-label={t.railTabs.outline} title={t.railTabs.outline}>
             <ListTree className="h-4 w-4" />
           </TabsTrigger>
-          <TabsTrigger value="notes" className="h-8 px-2" aria-label="Notes" title="Notes">
+          <TabsTrigger value="notes" className="h-8 px-2" aria-label={t.railTabs.notes} title={t.railTabs.notes}>
             <StickyNote className="h-4 w-4" />
           </TabsTrigger>
         </TabsList>

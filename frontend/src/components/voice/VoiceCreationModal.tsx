@@ -9,6 +9,11 @@ import { Play, Pause, Loader2, Save } from "lucide-react";
 import { voicePersonaService } from "@/services/voicePersonaService";
 import { VoicePersona } from "@/types/voicePersona";
 import { toast } from "sonner";
+import { useT } from "@/i18n";
+
+const PACES: VoicePersona['pace'][] = ["slow", "normal", "fast"];
+const TONES: VoicePersona['tone'][] = ["neutral", "warm", "professional", "dramatic"];
+const EMOTIONS: VoicePersona['emotion'][] = ["calm", "enthusiastic", "serious", "gentle"];
 
 interface VoiceCreationModalProps {
     open: boolean;
@@ -18,6 +23,8 @@ interface VoiceCreationModalProps {
 }
 
 export const VoiceCreationModal = ({ open, onOpenChange, onSuccess, initialData }: VoiceCreationModalProps) => {
+    const { dir, common, voice } = useT();
+    const t = voice.modal;
     const [loading, setLoading] = useState(false);
     const [previewLoading, setPreviewLoading] = useState(false);
     const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -104,9 +111,9 @@ export const VoiceCreationModal = ({ open, onOpenChange, onSuccess, initialData 
             setIsPlaying(true);
         } catch (error: any) {
             if (error.message === 'Rate limit exceeded' || error.status === 429) {
-                toast.error("Daily preview limit reached. Please try again tomorrow.");
+                toast.error(t.rateLimit);
             } else {
-                toast.error("Failed to generate preview");
+                toast.error(t.previewFailed);
             }
             console.error(error);
         } finally {
@@ -133,7 +140,7 @@ export const VoiceCreationModal = ({ open, onOpenChange, onSuccess, initialData 
 
     const handleSave = async () => {
         if (!formData.name) {
-            toast.error("Please enter a persona name");
+            toast.error(t.nameRequired);
             return;
         }
 
@@ -149,15 +156,15 @@ export const VoiceCreationModal = ({ open, onOpenChange, onSuccess, initialData 
 
             if (initialData) {
                 await voicePersonaService.updatePersona(initialData.id, payload);
-                toast.success("Persona updated!");
+                toast.success(t.savedUpdated);
             } else {
                 await voicePersonaService.createPersona(payload);
-                toast.success("Persona created!");
+                toast.success(t.savedCreated);
             }
             onSuccess();
             onOpenChange(false);
         } catch (error) {
-            toast.error("Failed to save persona");
+            toast.error(t.saveFailed);
             console.error(error);
         } finally {
             setLoading(false);
@@ -176,26 +183,27 @@ export const VoiceCreationModal = ({ open, onOpenChange, onSuccess, initialData 
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-[500px]">
                 <DialogHeader>
-                    <DialogTitle>{initialData ? "Edit Persona" : "Create New Persona"}</DialogTitle>
+                    <DialogTitle>{initialData ? t.edit : t.create}</DialogTitle>
                     <DialogDescription>
-                        Customize your AI reading voice. Adjust pace, tone, and emotion.
+                        {t.description}
                     </DialogDescription>
                 </DialogHeader>
 
                 <div className="space-y-4 py-4">
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
-                            <Label htmlFor="name">Name</Label>
+                            <Label htmlFor="name">{t.name}</Label>
                             <Input
                                 id="name"
                                 value={formData.name}
                                 onChange={(e) => handleChange('name', e.target.value)}
-                                placeholder="e.g. My Narrator"
+                                placeholder={t.namePlaceholder}
                             />
                         </div>
                         <div className="space-y-2">
-                            <Label htmlFor="base">Base Voice</Label>
+                            <Label htmlFor="base">{t.baseVoice}</Label>
                             <Select
+                                dir={dir}
                                 value={formData.base_voice_name}
                                 onValueChange={(v) => handleChange('base_voice_name', v)}
                             >
@@ -203,69 +211,58 @@ export const VoiceCreationModal = ({ open, onOpenChange, onSuccess, initialData 
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="Enceladus">Enceladus (General)</SelectItem>
-                                    <SelectItem value="Lapetus">Lapetus (Calm)</SelectItem>
-                                    <SelectItem value="Algieba">Algieba (Expressive)</SelectItem>
-                                    <SelectItem value="Algenib">Algenib (Professional)</SelectItem>
-                                    <SelectItem value="Alnilam">Alnilam (Authoritative)</SelectItem>
-                                    <SelectItem value="Schedar">Schedar (Warm)</SelectItem>
+                                    {Object.entries(t.baseVoices).map(([name, kind]) => (
+                                        <SelectItem key={name} value={name}><bdi>{name}</bdi> ({kind})</SelectItem>
+                                    ))}
                                 </SelectContent>
                             </Select>
                         </div>
                     </div>
 
                     <div className="space-y-2">
-                        <Label htmlFor="description">Description (Optional)</Label>
+                        <Label htmlFor="description">{t.optionalDescription}</Label>
                         <Input
                             id="description"
                             value={formData.description}
                             onChange={(e) => handleChange('description', e.target.value)}
-                            placeholder="Briefly describe this persona..."
+                            placeholder={t.descriptionPlaceholder}
                         />
                     </div>
 
                     <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
-                            <Label>Pace</Label>
-                            <Select value={formData.pace} onValueChange={(v) => handleChange('pace', v)}>
+                            <Label>{t.pace}</Label>
+                            <Select dir={dir} value={formData.pace} onValueChange={(v) => handleChange('pace', v)}>
                                 <SelectTrigger><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="slow">Slow</SelectItem>
-                                    <SelectItem value="normal">Normal</SelectItem>
-                                    <SelectItem value="fast">Fast</SelectItem>
+                                    {PACES.map((v) => <SelectItem key={v} value={v}>{t.options[v]}</SelectItem>)}
                                 </SelectContent>
                             </Select>
                         </div>
                         <div className="space-y-2">
-                            <Label>Tone</Label>
-                            <Select value={formData.tone} onValueChange={(v) => handleChange('tone', v)}>
+                            <Label>{t.tone}</Label>
+                            <Select dir={dir} value={formData.tone} onValueChange={(v) => handleChange('tone', v)}>
                                 <SelectTrigger><SelectValue /></SelectTrigger>
                                 <SelectContent>
-                                    <SelectItem value="neutral">Neutral</SelectItem>
-                                    <SelectItem value="warm">Warm</SelectItem>
-                                    <SelectItem value="professional">Professional</SelectItem>
-                                    <SelectItem value="dramatic">Dramatic</SelectItem>
+                                    {TONES.map((v) => <SelectItem key={v} value={v}>{t.options[v]}</SelectItem>)}
                                 </SelectContent>
                             </Select>
                         </div>
                     </div>
 
                     <div className="space-y-2">
-                        <Label>Emotion</Label>
-                        <Select value={formData.emotion} onValueChange={(v) => handleChange('emotion', v)}>
+                        <Label>{t.emotion}</Label>
+                        <Select dir={dir} value={formData.emotion} onValueChange={(v) => handleChange('emotion', v)}>
                             <SelectTrigger><SelectValue /></SelectTrigger>
                             <SelectContent>
-                                <SelectItem value="calm">Calm</SelectItem>
-                                <SelectItem value="enthusiastic">Enthusiastic</SelectItem>
-                                <SelectItem value="serious">Serious</SelectItem>
-                                <SelectItem value="gentle">Gentle</SelectItem>
+                                {EMOTIONS.map((v) => <SelectItem key={v} value={v}>{t.options[v]}</SelectItem>)}
                             </SelectContent>
                         </Select>
                     </div>
 
                     <div className="flex items-center justify-between pt-4 bg-muted/30 p-3 rounded-lg">
                         <div className="text-sm text-muted-foreground">
-                            {audioUrl ? "Preview ready" : "Preview not generated"}
+                            {audioUrl ? t.previewReady : t.previewNotGenerated}
                         </div>
                         <Button
                             size="sm"
@@ -274,17 +271,17 @@ export const VoiceCreationModal = ({ open, onOpenChange, onSuccess, initialData 
                             disabled={previewLoading}
                             className="gap-2"
                         >
-                            {previewLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                            {isPlaying ? "Stop" : "Test Voice"}
+                            {previewLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : isPlaying ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4 rtl:-scale-x-100" />}
+                            {isPlaying ? voice.stop : t.test}
                         </Button>
                     </div>
                 </div>
 
                 <DialogFooter>
-                    <Button variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+                    <Button variant="outline" onClick={() => onOpenChange(false)}>{common.cancel}</Button>
                     <Button onClick={handleSave} disabled={loading} className="gap-2">
                         {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-                        Save Persona
+                        {t.save}
                     </Button>
                 </DialogFooter>
             </DialogContent>

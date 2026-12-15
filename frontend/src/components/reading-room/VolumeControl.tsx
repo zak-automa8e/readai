@@ -3,6 +3,7 @@ import { Volume1, Volume2, VolumeX } from "lucide-react";
 import { Button } from "../ui/button";
 import { Slider } from "../ui/slider";
 import { usePlayback } from "./ReadingRoomContext";
+import { useT } from "@/i18n";
 
 const STORAGE_KEY = "readai:volume";
 
@@ -31,6 +32,7 @@ const readVolume = (): VolumeState => {
 export const VolumeControl = ({ compact = false }: { compact?: boolean }) => {
   const { audioRef, isPlaying, audioCurrentTime } = usePlayback();
   const [state, setState] = useState<VolumeState>(readVolume);
+  const { reader: { room: t }, dir } = useT();
 
   useEffect(() => {
     try {
@@ -63,8 +65,8 @@ export const VolumeControl = ({ compact = false }: { compact?: boolean }) => {
         size="icon"
         className="h-8 w-8"
         onClick={toggleMute}
-        aria-label={silent ? "Unmute" : "Mute"}
-        title={silent ? "Unmute" : "Mute"}
+        aria-label={silent ? t.unmute : t.mute}
+        title={silent ? t.unmute : t.mute}
       >
         <Icon className="h-4 w-4 rtl:-scale-x-100" />
       </Button>
@@ -75,7 +77,8 @@ export const VolumeControl = ({ compact = false }: { compact?: boolean }) => {
           step={1}
           onValueChange={(value) => setState({ volume: clamp(value[0] / 100), muted: false })}
           className="w-20"
-          aria-label="Volume"
+          dir={dir}
+          aria-label={t.volume}
         />
       )}
     </div>

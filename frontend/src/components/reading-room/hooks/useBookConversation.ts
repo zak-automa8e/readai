@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "@/hooks/use-toast";
 import apiService, { type ChatConversationResponseMessage } from "@/services/apiService";
 import type { Book } from "@/contexts/BooksContext";
+import { currentCopy } from "@/i18n";
+
+const copy = () => currentCopy().reader.assistant.conversation;
 
 export interface ChatMessage {
   id: string;
@@ -29,7 +32,7 @@ export const useBookConversation = (book: Book | null) => {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       id: "welcome",
-      content: "Select a book from your library to start a conversation.",
+      content: copy().selectBook,
       sender: "assistant",
       timestamp: new Date(),
     },
@@ -57,9 +60,9 @@ export const useBookConversation = (book: Book | null) => {
       const currentBook = bookRef.current;
       if (!currentBook) return;
       if (!currentBook.has_pdf) {
-        const description = "This book has no PDF. Please re-upload the book.";
+        const description = copy().noPdf;
         setUploadError(description);
-        toast({ title: "Upload failed", description, variant: "destructive" });
+        toast({ title: copy().uploadFailed, description, variant: "destructive" });
         return;
       }
 
@@ -76,10 +79,10 @@ export const useBookConversation = (book: Book | null) => {
         setCacheExpiresAt(response.expiresAt ? new Date(response.expiresAt) : null);
         setHasActiveCache(true);
       } catch (error) {
-        const description = error instanceof Error ? error.message : "Failed to prepare the document for chat";
+        const description = error instanceof Error ? error.message : copy().prepareFailed;
         setUploadError(description);
-        addSystemMessage(`I couldn't prepare "${currentBook.title}" for chat. Please try again.`);
-        toast({ title: "Upload failed", description, variant: "destructive" });
+        addSystemMessage(copy().couldNotPrepare(currentBook.title));
+        toast({ title: copy().uploadFailed, description, variant: "destructive" });
       } finally {
         setIsUploadingBook(false);
       }
@@ -103,7 +106,7 @@ export const useBookConversation = (book: Book | null) => {
       setMessages([
         {
           id: "no-book",
-          content: "Select a book from your library to start a conversation.",
+          content: copy().selectBook,
           sender: "assistant",
           timestamp: new Date(),
         },
@@ -131,7 +134,7 @@ export const useBookConversation = (book: Book | null) => {
             : [
                 {
                   id: `welcome-${conversation.id}`,
-                  content: `Hi! Ask me anything about "${currentBook.title}".`,
+                  content: copy().welcome(currentBook.title),
                   sender: "assistant",
                   timestamp: new Date(),
                 },
@@ -143,9 +146,9 @@ export const useBookConversation = (book: Book | null) => {
         }
       } catch (error) {
         if (cancelled) return;
-        const description = error instanceof Error ? error.message : "Failed to initialize chat";
+        const description = error instanceof Error ? error.message : copy().initFailed;
         setUploadError(description);
-        toast({ title: "Chat unavailable", description, variant: "destructive" });
+        toast({ title: copy().unavailable, description, variant: "destructive" });
       } finally {
         if (!cancelled) setIsInitializing(false);
       }
@@ -179,20 +182,20 @@ export const useBookConversation = (book: Book | null) => {
     async (content: string): Promise<ChatMessage | null> => {
       if (!bookRef.current) {
         toast({
-          title: "No book selected",
-          description: "Please open a book from your library to ask questions.",
+          title: copy().noBookTitle,
+          description: copy().noBookBody,
           variant: "destructive",
         });
         return null;
       }
       if (!conversationId) {
-        toast({ title: "Session not ready", description: "Please wait while we prepare the chat session.", variant: "destructive" });
+        toast({ title: copy().notReadyTitle, description: copy().notReadyBody, variant: "destructive" });
         return null;
       }
       if (!hasActiveCache) {
         toast({
-          title: "Document not ready",
-          description: "Please wait for the book to finish uploading before asking questions.",
+          title: copy().docTitle,
+          description: copy().docBody,
           variant: "destructive",
         });
         return null;
@@ -217,7 +220,7 @@ export const useBookConversation = (book: Book | null) => {
           ...prev,
           {
             id: `${Date.now() + 3}`,
-            content: `Sorry, I encountered an error: ${error instanceof Error ? error.message : "Failed to get a response"}`,
+            content: copy().sorry(error instanceof Error ? error.message : copy().noResponse),
             sender: "assistant",
             timestamp: new Date(),
           },

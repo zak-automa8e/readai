@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useReadingRoom, type PdfDocument } from "./ReadingRoomContext";
+import { useT } from "@/i18n";
 
 type OutlineItems = NonNullable<Awaited<ReturnType<PdfDocument["getOutline"]>>>;
 type OutlineItem = OutlineItems[number];
@@ -27,6 +28,7 @@ interface OutlineNodeProps {
 
 const OutlineNode = ({ item, depth, onJump }: OutlineNodeProps) => {
   const [open, setOpen] = useState(depth < 1);
+  const { reader: { room: { outline: t } } } = useT();
   const hasChildren = item.items.length > 0;
   const Chevron = open ? ChevronDown : ChevronRight;
 
@@ -41,7 +43,7 @@ const OutlineNode = ({ item, depth, onJump }: OutlineNodeProps) => {
             type="button"
             onClick={() => setOpen(value => !value)}
             aria-expanded={open}
-            aria-label={open ? "Collapse section" : "Expand section"}
+            aria-label={open ? t.collapse : t.expand}
             className="mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-muted-foreground hover:text-foreground"
           >
             <Chevron className="h-4 w-4 rtl:-scale-x-100" />
@@ -82,6 +84,7 @@ const OutlineNode = ({ item, depth, onJump }: OutlineNodeProps) => {
 export const OutlineList = () => {
   const { pdf, numPages, goToPage } = useReadingRoom();
   const [outline, setOutline] = useState<OutlineItems | null | undefined>(undefined);
+  const { reader: { room: { outline: t } } } = useT();
 
   useEffect(() => {
     if (!pdf) return;
@@ -101,11 +104,11 @@ export const OutlineList = () => {
   }, [pdf]);
 
   if (!pdf || outline === undefined) {
-    return <p className="p-2 text-sm text-muted-foreground">Loading outline...</p>;
+    return <p className="p-2 text-sm text-muted-foreground">{t.loading}</p>;
   }
 
   if (!outline || outline.length === 0) {
-    return <p className="p-2 text-sm text-muted-foreground">This book has no table of contents</p>;
+    return <p className="p-2 text-sm text-muted-foreground">{t.none}</p>;
   }
 
   const onJump = async (dest: OutlineItem["dest"]) => {
@@ -114,7 +117,7 @@ export const OutlineList = () => {
   };
 
   return (
-    <ul aria-label="Table of contents">
+    <ul aria-label={t.label}>
       {outline.map((item, index) => (
         <OutlineNode key={index} item={item} depth={0} onJump={onJump} />
       ))}

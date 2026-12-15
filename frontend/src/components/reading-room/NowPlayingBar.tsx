@@ -25,6 +25,7 @@ import { usePlayControl } from "./usePlayControl";
 import { BookProgressBar, formatTime } from "./BookProgressBar";
 import { VolumeControl } from "./VolumeControl";
 import { DailyPagesChip } from "./DailyPagesChip";
+import { num, useT } from "@/i18n";
 
 
 const Divider = () => <div className="h-6 w-px shrink-0 bg-border" aria-hidden="true" />;
@@ -50,6 +51,7 @@ const PageJump = ({
   onJump: (page: number) => void;
 }) => {
   const [draft, setDraft] = useState<string | null>(null);
+  const { reader: { player: t }, lang } = useT();
   // Esc unmounts the input; a blur fired by that removal must not jump
   const cancelledRef = useRef(false);
 
@@ -73,10 +75,10 @@ const PageJump = ({
           className="rounded-sm px-1 text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:text-muted-foreground"
           onClick={startEditing}
           disabled={!numPages}
-          title="Go to page"
-          aria-label={`Page ${pageNumber}. Go to page`}
+          title={t.goToPage}
+          aria-label={t.pageJumpLabel(pageNumber)}
         >
-          {pageNumber}
+          {num(pageNumber, lang)}
         </button>
       ) : (
         <input
@@ -95,10 +97,10 @@ const PageJump = ({
             }
           }}
           className="h-7 w-12 rounded-sm border border-input bg-background px-1 text-center font-serif text-sm tabular-nums text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-          aria-label={`Go to page, 1 to ${numPages}`}
+          aria-label={t.pageInputLabel(numPages)}
         />
       )}
-      / {numPages || "?"}
+      / {numPages ? num(numPages, lang) : "?"}
     </span>
   );
 };
@@ -111,6 +113,7 @@ const PageJump = ({
 export const NowPlayingBar = ({ compact = false }: { compact?: boolean }) => {
   const { pageNumber, numPages, goToPage, fitMode, setFitMode, zoomScale, setZoomScale, roomRef } = useReadingRoom();
   const playback = usePlayback();
+  const { reader: { player: t }, lang, dir } = useT();
   const playControl = usePlayControl();
   // The segment player steps by paragraph and has no auto-play or redo-page
   const segmentPlayer = playback.kind === "segments" ? playback : null;
@@ -147,7 +150,7 @@ export const NowPlayingBar = ({ compact = false }: { compact?: boolean }) => {
           ? "flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2 overflow-hidden border-t border-border bg-card px-3 py-2"
           : "flex h-14 min-w-0 items-center gap-3 overflow-hidden border-t border-border bg-card px-4"
       }
-      aria-label="Now playing"
+      aria-label={t.nowPlaying}
     >
       {/* Page navigation */}
       <div className="flex shrink-0 items-center gap-1">
@@ -157,7 +160,7 @@ export const NowPlayingBar = ({ compact = false }: { compact?: boolean }) => {
           className="h-8 w-8"
           onClick={() => handlePrevPage()}
           disabled={pageNumber <= 1}
-          aria-label="Previous page"
+          aria-label={t.prevPage}
         >
           <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
         </Button>
@@ -166,8 +169,8 @@ export const NowPlayingBar = ({ compact = false }: { compact?: boolean }) => {
           {isPrefetching && (
             <span
               className="h-1.5 w-1.5 animate-pulse rounded-full bg-primary"
-              title={segmentPlayer ? "Preparing the next paragraph" : "Preparing next page"}
-              aria-label={segmentPlayer ? "Preparing the next paragraph" : "Preparing next page"}
+              title={segmentPlayer ? t.preparingParagraph : t.preparingPage}
+              aria-label={segmentPlayer ? t.preparingParagraph : t.preparingPage}
             />
           )}
         </span>
@@ -177,7 +180,7 @@ export const NowPlayingBar = ({ compact = false }: { compact?: boolean }) => {
           className="h-8 w-8"
           onClick={() => handleNextPage(false)}
           disabled={!numPages || pageNumber >= numPages}
-          aria-label="Next page"
+          aria-label={t.nextPage}
         >
           <ChevronRight className="h-4 w-4 rtl:rotate-180" />
         </Button>
@@ -198,8 +201,8 @@ export const NowPlayingBar = ({ compact = false }: { compact?: boolean }) => {
                 className="h-8 w-8"
                 onClick={() => segmentPlayer.skipParagraph(-1)}
                 disabled={segmentPlayer.currentSeq === null || isReading}
-                aria-label="Previous paragraph"
-                title="Previous paragraph"
+                aria-label={t.prevParagraph}
+                title={t.prevParagraph}
               >
                 <SkipBack className="h-4 w-4 rtl:rotate-180" />
               </Button>
@@ -228,8 +231,8 @@ export const NowPlayingBar = ({ compact = false }: { compact?: boolean }) => {
                 className="h-8 w-8"
                 onClick={() => segmentPlayer.skipParagraph(1)}
                 disabled={segmentPlayer.currentSeq === null || isReading}
-                aria-label="Next paragraph"
-                title="Next paragraph"
+                aria-label={t.nextParagraph}
+                title={t.nextParagraph}
               >
                 <SkipForward className="h-4 w-4 rtl:rotate-180" />
               </Button>
@@ -241,7 +244,7 @@ export const NowPlayingBar = ({ compact = false }: { compact?: boolean }) => {
                   className={`h-8 w-8 ${autoPlayEnabled ? "bg-muted text-primary" : ""}`}
                   onClick={() => setAutoPlayEnabled(!autoPlayEnabled)}
                   aria-pressed={autoPlayEnabled}
-                  title={autoPlayEnabled ? "Disable auto-play" : "Enable auto-play"}
+                  title={autoPlayEnabled ? t.autoplayOff : t.autoplayOn}
                 >
                   <Repeat className="h-4 w-4" />
                 </Button>
@@ -251,8 +254,8 @@ export const NowPlayingBar = ({ compact = false }: { compact?: boolean }) => {
                   className="h-8 w-8"
                   onClick={redoPage}
                   disabled={isReading || isLoadingPersonas}
-                  aria-label="Redo this page"
-                  title="Redo this page: extract the text and generate the audio again"
+                  aria-label={t.redo}
+                  title={t.redoHint}
                 >
                   <RotateCcw className="h-4 w-4" />
                 </Button>
@@ -283,10 +286,11 @@ export const NowPlayingBar = ({ compact = false }: { compact?: boolean }) => {
                   onValueChange={(value) => handleSeek(value[0])}
                   className="min-w-16 flex-1"
                   disabled={!audioRef.current || audioDuration === 0}
-                  aria-label="Seek"
+                  dir={dir}
+                  aria-label={t.seek}
                 />
                 <span dir="ltr" className="shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">
-                  {formatTime(audioCurrentTime)} / {formatTime(audioDuration)}
+                  <bdi>{formatTime(audioCurrentTime, lang)}</bdi> / <bdi>{formatTime(audioDuration, lang)}</bdi>
                 </span>
               </>
             )}
@@ -304,7 +308,7 @@ export const NowPlayingBar = ({ compact = false }: { compact?: boolean }) => {
           size="icon"
           className="h-8 w-8"
           onClick={() => setFitMode(fitMode === "width" ? "page" : "width")}
-          title={fitMode === "width" ? "Fit page to window" : "Fit width only"}
+          title={fitMode === "width" ? t.fitPage : t.fitWidth}
         >
           {fitMode === "width" ? <Maximize2 className="h-4 w-4" /> : <Minimize2 className="h-4 w-4" />}
         </Button>
@@ -315,8 +319,8 @@ export const NowPlayingBar = ({ compact = false }: { compact?: boolean }) => {
             className="h-8 w-8"
             onClick={() => setZoomScale(zoomScale - ZOOM_STEP)}
             disabled={zoomScale <= ZOOM_MIN}
-            aria-label="Zoom out"
-            title="Zoom out"
+            aria-label={t.zoomOut}
+            title={t.zoomOut}
           >
             <ZoomOut className="h-4 w-4" />
           </Button>
@@ -327,7 +331,8 @@ export const NowPlayingBar = ({ compact = false }: { compact?: boolean }) => {
             step={ZOOM_STEP}
             onValueChange={(value) => setZoomScale(value[0])}
             className="w-20"
-            aria-label="Zoom"
+            dir={dir}
+            aria-label={t.zoom}
           />
           <Button
             variant="ghost"
@@ -335,20 +340,20 @@ export const NowPlayingBar = ({ compact = false }: { compact?: boolean }) => {
             className="h-8 w-8"
             onClick={() => setZoomScale(zoomScale + ZOOM_STEP)}
             disabled={zoomScale >= ZOOM_MAX}
-            aria-label="Zoom in"
-            title="Zoom in"
+            aria-label={t.zoomIn}
+            title={t.zoomIn}
           >
             <ZoomIn className="h-4 w-4" />
           </Button>
         </div>
-        <span dir="ltr" className="w-10 text-end font-mono text-xs text-muted-foreground">{zoomScale}%</span>
+        <span dir="ltr" className="w-10 text-end font-mono text-xs text-muted-foreground">{t.zoomValue(zoomScale)}</span>
         <Button
           variant="ghost"
           size="icon"
           className="h-8 w-8"
           onClick={toggleFullscreen}
-          aria-label={isFullscreen ? "Exit full screen" : "Full screen"}
-          title={isFullscreen ? "Exit full screen" : "Full screen"}
+          aria-label={isFullscreen ? t.exitFullScreen : t.fullScreen}
+          title={isFullscreen ? t.exitFullScreen : t.fullScreen}
         >
           {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
         </Button>

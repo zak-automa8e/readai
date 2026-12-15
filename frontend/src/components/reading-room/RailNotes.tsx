@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useNotes, type BookNote } from "@/contexts/NotesContext";
 import { useReadingRoom } from "./ReadingRoomContext";
+import { useT } from "@/i18n";
 
 const noteText = (note: BookNote) => note.title?.trim() || note.content.trim() || note.text_selection?.trim() || "";
 
@@ -8,6 +9,7 @@ const noteText = (note: BookNote) => note.title?.trim() || note.content.trim() |
 export const RailNotes = () => {
   const { book, pageNumber, goToPage, panes } = useReadingRoom();
   const { getNotesForBook, fetchNotes, isLoading, getError } = useNotes();
+  const { reader: { room: { notesRail: t } } } = useT();
 
   useEffect(() => {
     fetchNotes(book.id).catch(() => {});
@@ -25,23 +27,23 @@ export const RailNotes = () => {
   );
 
   if (notes.length === 0) {
-    if (isLoading(book.id)) return <p className="p-2 text-sm text-muted-foreground">Loading notes...</p>;
+    if (isLoading(book.id)) return <p className="p-2 text-sm text-muted-foreground">{t.loading}</p>;
     const error = getError(book.id);
     return (
       <p className={`p-2 text-sm ${error ? "text-destructive" : "text-muted-foreground"}`}>
-        {error ?? "No notes yet."}
+        {error ?? t.empty}
       </p>
     );
   }
 
   return (
-    <ul aria-label="Notes by page" className="flex flex-col gap-1">
+    <ul aria-label={t.label} className="flex flex-col gap-1">
       {notes.map(note => {
         const page = note.page_number ?? null;
         const body = (
           <>
             <span className="block font-serif text-xs tabular-nums text-muted-foreground">
-              {page ? `Page ${page}` : "No page"}
+              {page ? t.page(page) : t.noPage}
             </span>
             <span dir="auto" className="line-clamp-3 block break-words text-start text-sm">
               {noteText(note)}

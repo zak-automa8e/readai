@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, Sele
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { BASE_VOICE_NAME, BASE_VOICE_OPTION } from "./hooks/useVoiceChoice";
 import { usePlayback } from "./ReadingRoomContext";
+import { useT } from "@/i18n";
 
 const CREATE_VOICE = "__create-voice__";
 
@@ -11,6 +12,7 @@ const CREATE_VOICE = "__create-voice__";
 export const VoiceSelect = () => {
   const { voiceSelectValue, setVoiceChoice, isLoadingPersonas, personas } = usePlayback();
   const navigate = useNavigate();
+  const { reader: { room: { voice: t } }, dir } = useT();
 
   const onChange = (value: string) => {
     if (value === CREATE_VOICE) navigate("/voices");
@@ -18,23 +20,23 @@ export const VoiceSelect = () => {
   };
 
   return (
-    <Select value={voiceSelectValue} onValueChange={onChange} disabled={isLoadingPersonas}>
+    <Select dir={dir} value={voiceSelectValue} onValueChange={onChange} disabled={isLoadingPersonas}>
       <Tooltip>
         <TooltipTrigger asChild>
-          <SelectTrigger className="h-8 w-44 gap-1.5 text-xs" aria-label="Reading voice">
+          <SelectTrigger className="h-8 w-44 gap-1.5 text-xs" aria-label={t.label}>
             <AudioLines className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate text-start">
-              <SelectValue placeholder="Voice" />
+              <SelectValue placeholder={t.placeholder} />
             </span>
           </SelectTrigger>
         </TooltipTrigger>
-        <TooltipContent side="top">Reading voice: who reads the book to you</TooltipContent>
+        <TooltipContent side="top">{t.tip}</TooltipContent>
       </Tooltip>
       <SelectContent>
-        <SelectItem value={BASE_VOICE_OPTION}>Base voice (<span dir="ltr">{BASE_VOICE_NAME}</span>)</SelectItem>
+        <SelectItem value={BASE_VOICE_OPTION}>{t.base}<span dir="ltr">{BASE_VOICE_NAME}</span>{t.baseEnd}</SelectItem>
         {personas?.map(persona => (
           <SelectItem key={persona.id} value={persona.id}>
-            <span dir="auto">{persona.name}</span>{persona.is_default ? " (default)" : ""}
+            <span dir="auto">{persona.name}</span>{persona.is_default ? t.isDefault : ""}
           </SelectItem>
         ))}
         {!personas?.length && (
@@ -43,7 +45,7 @@ export const VoiceSelect = () => {
             <SelectItem value={CREATE_VOICE}>
               <span className="flex items-center gap-1.5">
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                Create a voice…
+                {t.create}
               </span>
             </SelectItem>
           </>

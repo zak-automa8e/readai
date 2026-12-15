@@ -7,6 +7,7 @@ import { Button } from "../ui/button";
 import { useReadingRoom } from "./ReadingRoomContext";
 import { useAssistant } from "./AssistantContext";
 import { useTextSelection } from "./hooks/useTextSelection";
+import { useT } from "@/i18n";
 
 const GAP_PX = 8;
 const EDGE_PX = 8;
@@ -38,6 +39,7 @@ export const SelectionPopover = ({
   const { explain } = useAssistant();
   const { createNote } = useNotes();
   const { isMobile } = useUI();
+  const { reader: { assistant: { selection: t } } } = useT();
   const popoverRef = useRef<HTMLDivElement>(null);
   const [saving, setSaving] = useState(false);
   const paneRef = scrollRef ?? canvasRef;
@@ -87,7 +89,7 @@ export const SelectionPopover = ({
       <div
         ref={popoverRef}
         role="toolbar"
-        aria-label="Selected text"
+        aria-label={t.label}
         className="fixed inset-x-0 bottom-0 z-50 rounded-t-[10px] border border-b-0 border-border bg-popover p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-popover-foreground"
         onMouseDown={keepSelection}
       >
@@ -98,11 +100,11 @@ export const SelectionPopover = ({
         <div className="grid grid-cols-2 gap-2">
           <Button variant="outline" className="h-10 gap-2" onClick={handleExplain}>
             <Sparkles className="h-4 w-4" />
-            Explain
+            {t.explain}
           </Button>
           <Button variant="outline" className="h-10 gap-2" onClick={handleSave} disabled={saving}>
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <StickyNote className="h-4 w-4" />}
-            Save note
+            {t.saveNote}
           </Button>
         </div>
       </div>,
@@ -128,19 +130,19 @@ export const SelectionPopover = ({
     <div
       ref={popoverRef}
       role="toolbar"
-      aria-label="Selected text"
+      aria-label={t.label}
       className="fixed z-50 flex items-center gap-1 rounded-md border border-border bg-popover p-1 text-popover-foreground"
       style={style}
       onMouseDown={keepSelection}
     >
       <Button variant="ghost" size="sm" className="h-8 gap-2 px-2" onClick={handleExplain}>
         <Sparkles className="h-4 w-4" />
-        Explain
+        {t.explain}
       </Button>
       <div className="h-4 w-px bg-border" aria-hidden="true" />
       <Button variant="ghost" size="sm" className="h-8 gap-2 px-2" onClick={handleSave} disabled={saving}>
         {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <StickyNote className="h-4 w-4" />}
-        Save as note
+        {t.saveAsNote}
       </Button>
     </div>,
     document.body

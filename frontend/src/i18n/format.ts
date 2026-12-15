@@ -12,3 +12,7 @@ export const count = (n: number, lang: Lang, forms: PluralForms) => {
   const form = forms[new Intl.PluralRules(lang).select(n)] ?? forms.other;
   return form.replace("{n}", num(n, lang));
 };
+
+/** A number with a fixed count of decimals, e.g. a rating average: "4.5" or "٤٫٥". */
+export const decimal = (n: number, lang: Lang, digits = 1) =>
+  new Intl.NumberFormat(localeOf(lang), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(n);

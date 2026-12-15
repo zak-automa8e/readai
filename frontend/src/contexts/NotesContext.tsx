@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import apiService from '@/services/apiService';
 import { toast } from '@/hooks/use-toast';
+import { currentCopy } from '@/i18n';
 import { useAuth } from './AuthContext';
 
 export interface BookNote {
@@ -79,9 +80,10 @@ export const NotesProvider = ({ children }: { children: React.ReactNode }) => {
       setNotesByBook(prev => ({ ...prev, [bookId]: notes }));
       return notes;
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to load notes';
+      const { common, reader: { assistant: { noteToasts: t } } } = currentCopy();
+      const message = error instanceof Error ? error.message : t.loadFailed;
       setError(bookId, message);
-      toast({ title: 'Error', description: message, variant: 'destructive' });
+      toast({ title: common.error, description: message, variant: 'destructive' });
       return [];
     } finally {
       setLoading(bookId, false);
@@ -95,7 +97,7 @@ export const NotesProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       const response = await apiService.createBookNote(bookId, payload);
       if (!response.success) {
-        throw new Error('Failed to create note');
+        throw new Error(currentCopy().reader.assistant.noteToasts.createFailed);
       }
 
       const note: BookNote = response.note;
@@ -104,12 +106,14 @@ export const NotesProvider = ({ children }: { children: React.ReactNode }) => {
         [bookId]: [note, ...(prev[bookId] ?? [])],
       }));
 
-      toast({ title: 'Note saved', description: 'Your note has been added to this book.' });
+      const t = currentCopy().reader.assistant.noteToasts;
+      toast({ title: t.saved, description: t.savedBody });
       return note;
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to create note';
+      const { common, reader: { assistant: { noteToasts: t } } } = currentCopy();
+      const message = error instanceof Error ? error.message : t.createFailed;
       setError(bookId, message);
-      toast({ title: 'Error', description: message, variant: 'destructive' });
+      toast({ title: common.error, description: message, variant: 'destructive' });
       return null;
     } finally {
       setLoading(bookId, false);
@@ -123,7 +127,7 @@ export const NotesProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       const response = await apiService.updateBookNote(bookId, noteId, payload);
       if (!response.success) {
-        throw new Error('Failed to update note');
+        throw new Error(currentCopy().reader.assistant.noteToasts.updateFailed);
       }
 
       const updatedNote: BookNote = response.note;
@@ -132,12 +136,14 @@ export const NotesProvider = ({ children }: { children: React.ReactNode }) => {
         [bookId]: (prev[bookId] ?? []).map(note => note.id === noteId ? updatedNote : note)
       }));
 
-      toast({ title: 'Note updated', description: 'Your note changes have been saved.' });
+      const t = currentCopy().reader.assistant.noteToasts;
+      toast({ title: t.updated, description: t.updatedBody });
       return updatedNote;
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to update note';
+      const { common, reader: { assistant: { noteToasts: t } } } = currentCopy();
+      const message = error instanceof Error ? error.message : t.updateFailed;
       setError(bookId, message);
-      toast({ title: 'Error', description: message, variant: 'destructive' });
+      toast({ title: common.error, description: message, variant: 'destructive' });
       return null;
     } finally {
       setLoading(bookId, false);
@@ -151,7 +157,7 @@ export const NotesProvider = ({ children }: { children: React.ReactNode }) => {
     try {
       const response = await apiService.deleteBookNote(bookId, noteId);
       if (!response.success) {
-        throw new Error('Failed to delete note');
+        throw new Error(currentCopy().reader.assistant.noteToasts.deleteFailed);
       }
 
       setNotesByBook(prev => ({
@@ -159,12 +165,14 @@ export const NotesProvider = ({ children }: { children: React.ReactNode }) => {
         [bookId]: (prev[bookId] ?? []).filter(note => note.id !== noteId)
       }));
 
-      toast({ title: 'Note deleted', description: 'The note has been removed.' });
+      const t = currentCopy().reader.assistant.noteToasts;
+      toast({ title: t.deleted, description: t.deletedBody });
       return true;
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to delete note';
+      const { common, reader: { assistant: { noteToasts: t } } } = currentCopy();
+      const message = error instanceof Error ? error.message : t.deleteFailed;
       setError(bookId, message);
-      toast({ title: 'Error', description: message, variant: 'destructive' });
+      toast({ title: common.error, description: message, variant: 'destructive' });
       return false;
     } finally {
       setLoading(bookId, false);

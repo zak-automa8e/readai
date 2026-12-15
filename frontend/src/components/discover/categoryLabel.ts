@@ -1,4 +1,5 @@
-import { BOOK_CATEGORIES, type BookCategory } from "@/services/sharingService";
+import type { BookCategory } from "@/services/sharingService";
 
-export const categoryLabel = (category: BookCategory | null) =>
-  BOOK_CATEGORIES.find((c) => c.value === category)?.label ?? "Uncategorised";
+/** The shown name of a category, from the language's own list; `uncategorised` when none is set. */
+export const categoryLabel = (category: BookCategory | null, categories: Record<string, string>, uncategorised: string) =>
+  (category && categories[category]) || uncategorised;

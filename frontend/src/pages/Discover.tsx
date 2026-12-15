@@ -10,6 +10,7 @@ import { DiscoverFilters } from "@/components/discover/DiscoverFilters";
 import { PublicBookCard } from "@/components/discover/PublicBookCard";
 import { BookDetailSheet } from "@/components/discover/BookDetailSheet";
 import { useDebouncedValue, useDiscoverBooks } from "@/components/discover/useDiscoverBooks";
+import { useT } from "@/i18n";
 
 const Discover = () => {
   const [searchText, setSearchText] = useState("");
@@ -17,6 +18,7 @@ const Discover = () => {
   const [sort, setSort] = useState<DiscoverSort>("newest");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const { books: library } = useBooks();
+  const { discover: t } = useT();
 
   const search = useDebouncedValue(searchText.trim());
   const query = useDiscoverBooks({ search, category, sort });
@@ -27,7 +29,7 @@ const Discover = () => {
   const filtered = Boolean(search || category);
 
   return (
-    <ContentLayout title="Discover" description="Books other readers have shared">
+    <ContentLayout title={t.title} description={t.description}>
       <div className="space-y-8">
         <DiscoverFilters
           search={searchText}
@@ -46,14 +48,14 @@ const Discover = () => {
           </div>
         ) : query.isError && !query.data ? (
           <div role="alert" className="text-center py-16 space-y-4">
-            <p className="text-foreground">Shared books could not be loaded.</p>
-            <Button variant="outline" onClick={() => query.refetch()}>Try again</Button>
+            <p className="text-foreground">{t.loadFailed}</p>
+            <Button variant="outline" onClick={() => query.refetch()}>{t.tryAgain}</Button>
           </div>
         ) : books.length === 0 ? (
           <div className="text-center py-16 space-y-3">
             <BookOpen className="h-10 w-10 text-muted-foreground mx-auto" aria-hidden="true" />
-            <p className="text-foreground">{filtered ? "No shared books match your search." : "No books have been shared yet."}</p>
-            {!filtered && <p className="text-sm text-muted-foreground">Share one of yours from the Library.</p>}
+            <p className="text-foreground">{filtered ? t.noMatch : t.noneShared}</p>
+            {!filtered && <p className="text-sm text-muted-foreground">{t.shareHint}</p>}
           </div>
         ) : (
           <section className="space-y-6">
@@ -66,7 +68,7 @@ const Discover = () => {
               <div className="flex justify-center">
                 <Button variant="outline" disabled={query.isFetchingNextPage} onClick={() => query.fetchNextPage()}>
                   {query.isFetchingNextPage && <Loader2 className="h-4 w-4 me-2 animate-spin" aria-hidden="true" />}
-                  Load more
+                  {t.loadMore}
                 </Button>
               </div>
             )}

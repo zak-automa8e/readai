@@ -3,6 +3,7 @@ import { FileText, AlignJustify } from "lucide-react";
 import { usePlayback, useReadingRoom } from "./ReadingRoomContext";
 import { PageCanvas } from "./PageCanvas";
 import { ExtractedTextView } from "./ExtractedTextView";
+import { useT } from "@/i18n";
 
 type CanvasView = "pdf" | "text";
 
@@ -25,6 +26,7 @@ const readChoice = (bookId: string): CanvasView | null => {
 export const CanvasViews = ({ fixedFit = false }: { fixedFit?: boolean }) => {
   const { book } = useReadingRoom();
   const { kind, isPlaying, isReading } = usePlayback();
+  const { reader: { view: { viewSwitch: t } } } = useT();
   const [choice, setChoice] = useState<CanvasView | null>(() => readChoice(book.id));
 
   if (kind !== "segments") return <PageCanvas fixedFit={fixedFit} />;
@@ -57,9 +59,9 @@ export const CanvasViews = ({ fixedFit = false }: { fixedFit?: boolean }) => {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-10 shrink-0 items-center justify-center border-b border-border">
-        <div role="tablist" aria-label="View" className="flex items-center gap-1 rounded-md bg-muted p-0.5">
-          {tab("pdf", "PDF", FileText)}
-          {tab("text", "Text", AlignJustify)}
+        <div role="tablist" aria-label={t.label} className="flex items-center gap-1 rounded-md bg-muted p-0.5">
+          {tab("pdf", t.pdf, FileText)}
+          {tab("text", t.text, AlignJustify)}
         </div>
       </div>
       <div className={view === "pdf" ? "flex min-h-0 flex-1 flex-col" : "hidden"}>

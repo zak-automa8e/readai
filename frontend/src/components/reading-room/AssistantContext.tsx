@@ -10,11 +10,11 @@ export interface Passage {
 
 export type ExplainAction = "explain" | "summarise" | "define" | "translate";
 
-export const EXPLAIN_ACTIONS: { action: ExplainAction; label: string }[] = [
-  { action: "explain", label: "Explain" },
-  { action: "summarise", label: "Summarise" },
-  { action: "define", label: "Define" },
-  { action: "translate", label: "Translate" },
+export const EXPLAIN_ACTIONS: { action: ExplainAction }[] = [
+  { action: "explain" },
+  { action: "summarise" },
+  { action: "define" },
+  { action: "translate" },
 ];
 
 export interface ExplainRequest {

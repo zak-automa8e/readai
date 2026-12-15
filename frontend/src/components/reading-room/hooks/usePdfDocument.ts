@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { toast } from "@/hooks/use-toast";
 import type { Book } from "@/contexts/BooksContext";
 import { ListeningApiError, listeningService } from "@/services/listeningService";
+import { currentCopy } from "@/i18n";
 
 /** Why the PDF is not shown: the owner made a shared book private, or the link could not be fetched. */
 export type PdfUnavailable = "private" | "failed" | null;
@@ -83,8 +84,8 @@ export const usePdfDocument = (currentBook: Book | null, onLoaded: () => void, o
       return;
     }
     toast({
-      title: "PDF Load Error",
-      description: `Failed to load PDF: ${error.message}`,
+      title: currentCopy().reader.view.toasts.pdfLoadError,
+      description: currentCopy().reader.view.toasts.pdfLoadFailed(error.message),
       variant: "destructive"
     });
   }, [hasPdf]);

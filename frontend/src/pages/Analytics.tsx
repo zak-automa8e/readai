@@ -12,25 +12,28 @@ import { useReadingStats } from "@/hooks/useReadingStats";
 import { readingService } from "@/services/readingService";
 import { DailyTimeChart } from "@/components/analytics/DailyTimeChart";
 import { bookProgress, formatAgo, formatDuration } from "@/lib/readingProgress";
+import { useT } from "@/i18n";
 
-const RANGES = { "7": "Last 7 days", "30": "Last 30 days", "90": "Last 90 days" } as const;
+const RANGES = ["7", "30", "90"] as const;
 
 /** Reading analytics from recorded sessions (reading_time_sessions); nothing here is estimated. */
 const Analytics = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const { books } = useBooks();
-  const [range, setRange] = useState<keyof typeof RANGES>("30");
+  const { lang, dir, common, analytics: t } = useT();
+  const [range, setRange] = useState<(typeof RANGES)[number]>("30");
   const [exporting, setExporting] = useState(false);
   const stats = useReadingStats(Number(range));
   const data = stats.data;
+  const dur = (seconds: number) => formatDuration(seconds, lang);
 
   const exportCsv = async () => {
     setExporting(true);
     try {
       await readingService.downloadCsv();
     } catch {
-      toast({ title: "Export failed", description: "Couldn't download your reading time. Try again.", variant: "destructive" });
+      toast({ title: common.exportFailed, description: common.exportFailedBody, variant: "destructive" });
     } finally {
       setExporting(false);
     }
@@ -41,57 +44,57 @@ const Analytics = () => {
   const titleOf = (id: string) => books.find((b) => b.id === id);
 
   return (
-    <ContentLayout title="Analytics" description="Your recorded reading and listening time">
+    <ContentLayout title={t.title} description={t.description}>
       <div className="mx-auto max-w-5xl space-y-8">
         <div className="flex flex-wrap items-center gap-3">
-          <Select value={range} onValueChange={(v) => setRange(v as keyof typeof RANGES)}>
+          <Select dir={dir} value={range} onValueChange={(v) => setRange(v as (typeof RANGES)[number])}>
             <SelectTrigger className="w-40"><SelectValue /></SelectTrigger>
             <SelectContent>
-              {Object.entries(RANGES).map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
+              {RANGES.map((value) => <SelectItem key={value} value={value}>{t.lastDays(Number(value))}</SelectItem>)}
             </SelectContent>
           </Select>
           <Button variant="outline" size="sm" className="ms-auto gap-2" onClick={exportCsv} disabled={!hasTime || exporting}>
-            <Download className="h-4 w-4" /> {exporting ? "Exporting…" : "Export data (CSV)"}
+            <Download className="h-4 w-4" /> {exporting ? common.exporting : t.export}
           </Button>
         </div>
 
         {stats.isError ? (
-          <p className="text-muted-foreground">Couldn't load your reading time. <button className="text-primary hover:underline" onClick={() => stats.refetch()}>Try again</button></p>
+          <p className="text-muted-foreground">{t.loadFailed} <button className="text-primary hover:underline" onClick={() => stats.refetch()}>{t.tryAgain}</button></p>
         ) : !data || !inRange ? (
-          <p className="text-muted-foreground">Loading…</p>
+          <p className="text-muted-foreground">{t.loading}</p>
         ) : !hasTime ? (
           <div className="rounded-md border border-dashed border-border p-10 text-center">
-            <h2 className="font-serif text-lg font-semibold">No reading recorded yet</h2>
-            <p className="mt-1 text-muted-foreground">Time counts from today whenever you read or listen. Open a book and come back here.</p>
+            <h2 className="font-serif text-lg font-semibold">{t.emptyTitle}</h2>
+            <p className="mt-1 text-muted-foreground">{t.emptyBody}</p>
           </div>
         ) : (
           <>
             <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-md border border-border bg-border lg:grid-cols-4">
               {[
-                [RANGES[range], formatDuration(inRange.seconds), `Reading ${formatDuration(inRange.read)} · listening ${formatDuration(inRange.listen)}`],
-                ["Daily average", formatDuration(Math.round(inRange.seconds / data.days.length)), `Over ${data.days.length} days`],
-                ["Average session", formatDuration(data.totals.averageSessionSeconds), `${data.totals.sessions} session${data.totals.sessions === 1 ? "" : "s"} in all`],
-                ["Streak", `${data.streak.current} day${data.streak.current === 1 ? "" : "s"}`, `Longest ${data.streak.longest} · a day counts after 1 min`],
+                [t.lastDays(Number(range)), dur(inRange.seconds), t.split(dur(inRange.read), dur(inRange.listen))],
+                [t.dailyAverage, dur(Math.round(inRange.seconds / data.days.length)), t.overDays(data.days.length)],
+                [t.averageSession, dur(data.totals.averageSessionSeconds), t.sessionsInAll(data.totals.sessions)],
+                [t.streak, t.streakDays(data.streak.current), t.longest(data.streak.longest)],
               ].map(([label, value, note]) => (
                 <div key={label} className="bg-background p-4">
                   <dt className="text-xs text-muted-foreground">{label}</dt>
-                  <dd className="mt-1 font-serif text-xl font-semibold">{value}</dd>
+                  <dd className="mt-1 font-serif text-xl font-semibold"><bdi>{value}</bdi></dd>
                   <dd className="mt-1 text-xs text-muted-foreground">{note}</dd>
                 </div>
               ))}
             </dl>
 
             <section className="space-y-3">
-              <h2 className="font-serif text-lg font-semibold">Time per day</h2>
+              <h2 className="font-serif text-lg font-semibold">{t.timePerDay}</h2>
               <DailyTimeChart days={data.days} />
             </section>
 
             <section className="space-y-3">
-              <h2 className="font-serif text-lg font-semibold">By book <span className="font-sans text-sm font-normal text-muted-foreground">all time</span></h2>
+              <h2 className="font-serif text-lg font-semibold">{t.byBook} <span className="font-sans text-sm font-normal text-muted-foreground">{t.allTime}</span></h2>
               <div className="overflow-x-auto rounded-md border border-border">
                 <table className="w-full text-sm">
                   <thead className="text-xs text-muted-foreground">
-                    <tr><th className="p-3 text-start font-medium">Book</th><th className="p-3 text-start font-medium">Progress</th><th className="p-3 text-end font-medium">Time</th><th className="p-3 text-end font-medium">Sessions</th><th className="p-3 text-start font-medium">Last read</th></tr>
+                    <tr><th className="p-3 text-start font-medium">{t.book}</th><th className="p-3 text-start font-medium">{t.progress}</th><th className="p-3 text-end font-medium">{t.time}</th><th className="p-3 text-end font-medium">{t.sessions}</th><th className="p-3 text-start font-medium">{t.lastRead}</th></tr>
                   </thead>
                   <tbody className="tabular-nums">
                     {data.books.map((row) => {
@@ -99,13 +102,13 @@ const Analytics = () => {
                       const p = book ? bookProgress(book) : null;
                       return (
                         <tr key={row.bookId} className={`border-t border-border ${book && !book.unavailable ? "cursor-pointer hover:bg-muted" : ""}`} onClick={() => book && !book.unavailable && navigate(readPath(book.id))}>
-                          <td className="max-w-xs p-3"><span dir="auto" className="block truncate font-serif">{book ? book.title : "Removed from your library"}</span></td>
+                          <td className="max-w-xs p-3">{book ? <span dir="auto" className="block truncate font-serif">{book.title}</span> : <span className="block truncate font-serif">{t.removed}</span>}</td>
                           <td className="w-48 p-3">
-                            {p && p.percent !== null ? <div className="flex items-center gap-2"><Progress value={p.percent} className="h-1 flex-1" /><span className="text-xs text-muted-foreground">{p.percent}%</span></div> : <span className="text-xs text-muted-foreground">{p ? `Page ${p.page}` : "—"}</span>}
+                            {p && p.percent !== null ? <div className="flex items-center gap-2"><Progress value={p.percent} className="h-1 flex-1" /><span className="text-xs text-muted-foreground"><bdi>{t.percent(p.percent)}</bdi></span></div> : <span className="text-xs text-muted-foreground">{p ? <bdi>{t.page(p.page)}</bdi> : "—"}</span>}
                           </td>
-                          <td className="p-3 text-end">{formatDuration(row.seconds)}</td>
-                          <td className="p-3 text-end">{row.sessions}</td>
-                          <td className="p-3 text-muted-foreground">{formatAgo(row.lastReadAt)}</td>
+                          <td className="p-3 text-end"><bdi>{dur(row.seconds)}</bdi></td>
+                          <td className="p-3 text-end"><bdi>{t.sessionCount(row.sessions)}</bdi></td>
+                          <td className="p-3 text-muted-foreground"><bdi>{formatAgo(row.lastReadAt, lang)}</bdi></td>
                         </tr>
                       );
                     })}

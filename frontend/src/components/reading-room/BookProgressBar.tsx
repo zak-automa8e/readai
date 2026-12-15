@@ -1,16 +1,23 @@
 import { useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
+import { useT } from "@/i18n";
+import type { Lang } from "@/contexts/UIContext";
 
 /** Seconds of speech per character of text (bake-off F4: 99.9 s per 1 000 characters). */
 const SECONDS_PER_CHAR = 0.0999;
 /** Arrow keys move about a minute of listening. */
 const KEY_STEP_CHARS = 600;
 
-export const formatTime = (seconds: number): string => {
-  if (!isFinite(seconds) || seconds < 0) return "00:00:00";
-  const hrs = Math.floor(seconds / 3600);
-  const mins = Math.floor((seconds % 3600) / 60);
-  const secs = Math.floor(seconds % 60);
-  return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+const ARABIC_INDIC = "٠١٢٣٤٥٦٧٨٩";
+
+export const formatTime = (seconds: number, lang: Lang = "en"): string => {
+  const time = (() => {
+    if (!isFinite(seconds) || seconds < 0) return "00:00:00";
+    const hrs = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${String(hrs).padStart(2, "0")}:${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+  })();
+  return lang === "ar" ? time.replace(/\d/g, (digit) => ARABIC_INDIC[Number(digit)]) : time;
 };
 
 interface BookProgress {
@@ -30,6 +37,8 @@ export const BookProgressBar = ({ progress, onSeek }: { progress: BookProgress; 
   const barRef = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<number | null>(null);
   const { playedChars, readyChars, totalChars, complete } = progress;
+  const { reader: { player: t }, lang } = useT();
+  const time = (seconds: number) => formatTime(seconds, lang);
 
   const percent = (chars: number) => Math.min(Math.max(chars / totalChars, 0), 1) * 100;
   const isRtl = () => (barRef.current ? getComputedStyle(barRef.current).direction === "rtl" : false);
@@ -51,7 +60,6 @@ export const BookProgressBar = ({ progress, onSeek }: { progress: BookProgress; 
 
   const elapsed = playedChars * SECONDS_PER_CHAR;
   const total = totalChars * SECONDS_PER_CHAR;
-  const estimate = complete ? "" : " (still being prepared)";
 
   return (
     <>
@@ -59,11 +67,11 @@ export const BookProgressBar = ({ progress, onSeek }: { progress: BookProgress; 
         ref={barRef}
         role="slider"
         tabIndex={0}
-        aria-label="Position in the book"
+        aria-label={t.bookPosition}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={Math.round(percent(playedChars))}
-        aria-valuetext={`About ${formatTime(elapsed)} of ${formatTime(total)}`}
+        aria-valuetext={t.about(time(elapsed), time(total))}
         className="group relative h-5 min-w-16 flex-1 cursor-pointer rounded-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
         onClick={(event) => onSeek(fractionAt(event))}
         onMouseMove={(event) => setHover(fractionAt(event))}
@@ -85,16 +93,16 @@ export const BookProgressBar = ({ progress, onSeek }: { progress: BookProgress; 
             className="pointer-events-none absolute bottom-full mb-1 -translate-x-1/2 whitespace-nowrap rounded-sm border border-border bg-popover px-1.5 py-0.5 font-mono text-[11px] text-popover-foreground"
             style={{ left: `${(isRtl() ? 1 - hover : hover) * 100}%` }}
           >
-            ≈ {formatTime(hover * total)}
+            ≈ {time(hover * total)}
           </div>
         )}
       </div>
       <span
         dir="ltr"
         className="shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground"
-        title={`Estimated from the length of the text${estimate}`}
+        title={t.estimate(!complete)}
       >
-        ≈ {formatTime(elapsed)} / {formatTime(total)}
+        ≈ <bdi>{time(elapsed)}</bdi> / <bdi>{time(total)}</bdi>
       </span>
     </>
   );

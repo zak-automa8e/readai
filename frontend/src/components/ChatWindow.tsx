@@ -7,6 +7,7 @@ import { useAssistant } from "./reading-room/AssistantContext";
 import { Button } from "./ui/button";
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { localeOf, useT } from "@/i18n";
 
 const bubble = "rounded-md border border-border bg-card p-3";
 
@@ -31,6 +32,7 @@ export const ChatWindow = () => {
   const { currentBook } = useBooks();
   const { createNote } = useNotes();
   const { conversation } = useAssistant();
+  const { reader: { assistant: { chat: t } }, lang } = useT();
   const { messages, send, isLoading, isInitializing, isUploadingBook, hasActiveCache, uploadError } = conversation;
   const [savingNoteId, setSavingNoteId] = useState<string | null>(null);
   const scrollViewportRef = useRef<HTMLDivElement>(null);
@@ -98,7 +100,7 @@ export const ChatWindow = () => {
                       )}
                     </div>
                     <p className="font-mono text-xs text-muted-foreground">
-                      {message.timestamp.toLocaleTimeString()}
+                      {message.timestamp.toLocaleTimeString(localeOf(lang))}
                     </p>
                   </div>
                   {message.sender === 'assistant' && currentBook?.id && (
@@ -109,8 +111,8 @@ export const ChatWindow = () => {
                         className="h-8 w-8 text-muted-foreground"
                         onClick={() => handleSaveAsNote(message.id, message.content)}
                         disabled={savingNoteId === message.id}
-                        aria-label="Save as note"
-                        title="Save as note"
+                        aria-label={t.saveAsNote}
+                        title={t.saveAsNote}
                       >
                         {savingNoteId === message.id ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
@@ -131,16 +133,17 @@ export const ChatWindow = () => {
           <TextInput
             placeholder={
               !currentBook
-                ? "Open a book to start chatting..."
+                ? t.noBook
                 : isUploadingBook || isInitializing
-                  ? "Preparing your book..."
+                  ? t.preparingBook
                   : hasActiveCache
-                    ? "Ask a question about this book..."
+                    ? t.ask
                     : uploadError
-                      ? "Retrying book upload..."
-                      : "Preparing the book for chat..."
+                      ? t.retrying
+                      : t.preparingChat
             }
             onMessageSubmit={handleSubmit}
+            sendLabel={t.send}
           />
         </div>
       </div>

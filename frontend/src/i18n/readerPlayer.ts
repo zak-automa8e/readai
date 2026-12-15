@@ -1,0 +1,63 @@
+import { defineCopy } from "./define";
+import { num } from "./format";
+
+const n = (value: number) => num(value, "ar");
+
+/** The playback bar, the mini player and the play button's wording. */
+export const READER_PLAYER = defineCopy({
+  nowPlaying: "Now playing",
+  prevPage: "Previous page", nextPage: "Next page",
+  prevParagraph: "Previous paragraph", nextParagraph: "Next paragraph",
+  goToPage: "Go to page",
+  pageJumpLabel: (page: number) => `Page ${page}. Go to page`,
+  pageInputLabel: (pages: number | null) => `Go to page, 1 to ${pages}`,
+  preparingParagraph: "Preparing the next paragraph", preparingPage: "Preparing next page",
+  autoplayOff: "Disable auto-play", autoplayOn: "Enable auto-play",
+  redo: "Redo this page", redoHint: "Redo this page: extract the text and generate the audio again",
+  seek: "Seek",
+  fitPage: "Fit page to window", fitWidth: "Fit width only",
+  zoomOut: "Zoom out", zoomIn: "Zoom in", zoom: "Zoom",
+  zoomValue: (percent: number) => `${percent}%`,
+  fullScreen: "Full screen", exitFullScreen: "Exit full screen",
+  play: "Play", pause: "Pause",
+  waitingText: "Waiting for this page's text", preparingAudio: "Preparing the audio",
+  audioPausedLabel: "Audio paused: the voice service is out of credit",
+  audioPausedTitle: "Audio paused", audioPausedBody: "The voice service is out of credit. Try again in a few minutes.",
+  bookPosition: "Position in the book",
+  about: (elapsed: string, total: string) => `About ${elapsed} of ${total}`,
+  estimate: (preparing: boolean) => `Estimated from the length of the text${preparing ? " (still being prepared)" : ""}`,
+  mini: {
+    pageOf: (page: number, pages: number | null) => `Page ${page}${pages ? ` of ${pages}` : ""}`,
+    backTo: (title: string) => `Back to ${title}`,
+    backToBook: "Back to the book", openReader: "Open the reader",
+    closePlayer: "Close player", stopAndClose: "Stop and close",
+  },
+})({
+  nowPlaying: "قيد التشغيل",
+  prevPage: "الصفحة السابقة", nextPage: "الصفحة التالية",
+  prevParagraph: "الفقرة السابقة", nextParagraph: "الفقرة التالية",
+  goToPage: "الانتقال إلى صفحة",
+  pageJumpLabel: (page: number) => `الصفحة ${n(page)}. الانتقال إلى صفحة`,
+  pageInputLabel: (pages: number | null) => `الانتقال إلى صفحة، من ${n(1)} إلى ${n(pages ?? 0)}`,
+  preparingParagraph: "جارٍ تجهيز الفقرة التالية", preparingPage: "جارٍ تجهيز الصفحة التالية",
+  autoplayOff: "إيقاف التشغيل التلقائي", autoplayOn: "تفعيل التشغيل التلقائي",
+  redo: "إعادة هذه الصفحة", redoHint: "إعادة هذه الصفحة: استخراج النص وتوليد الصوت من جديد",
+  seek: "موضع التشغيل",
+  fitPage: "ملاءمة الصفحة للنافذة", fitWidth: "ملاءمة العرض فقط",
+  zoomOut: "تصغير", zoomIn: "تكبير", zoom: "التكبير",
+  zoomValue: (percent: number) => `${n(percent)}٪`,
+  fullScreen: "ملء الشاشة", exitFullScreen: "الخروج من ملء الشاشة",
+  play: "تشغيل", pause: "إيقاف مؤقت",
+  waitingText: "في انتظار نص هذه الصفحة", preparingAudio: "جارٍ تجهيز الصوت",
+  audioPausedLabel: "توقّف الصوت مؤقتًا: نفد رصيد خدمة الصوت",
+  audioPausedTitle: "توقّف الصوت مؤقتًا", audioPausedBody: "نفد رصيد خدمة الصوت. حاول مجددًا بعد دقائق.",
+  bookPosition: "الموضع في الكتاب",
+  about: (elapsed: string, total: string) => `نحو ${elapsed} من ${total}`,
+  estimate: (preparing: boolean) => `تقدير مبني على طول النص${preparing ? " (لا يزال التجهيز جاريًا)" : ""}`,
+  mini: {
+    pageOf: (page: number, pages: number | null) => `الصفحة ${n(page)}${pages ? ` من ${n(pages)}` : ""}`,
+    backTo: (title: string) => `العودة إلى «${title}»`,
+    backToBook: "العودة إلى الكتاب", openReader: "فتح القارئ",
+    closePlayer: "إغلاق المشغّل", stopAndClose: "إيقاف وإغلاق",
+  },
+});

@@ -8,12 +8,14 @@
   import { useNotes } from "../contexts/NotesContext";
   import ReactMarkdown from 'react-markdown';
   import remarkGfm from 'remark-gfm';
+  import { localeOf, useT } from "@/i18n";
 
   const card = "rounded-md border border-border bg-card p-3";
 
   export const NotesWindow = () => {
     const { currentBook } = useBooks();
     const { getNotesForBook, fetchNotes, createNote, deleteNote, isLoading, getError } = useNotes();
+    const { reader: { assistant: { notes: t } }, common, lang } = useT();
     const [isPopoverOpen, setIsPopoverOpen] = useState(false);
     const [newNoteContent, setNewNoteContent] = useState("");
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -54,7 +56,7 @@
     if (!currentBook) {
       return (
         <div className="flex-1 h-full flex items-center justify-center text-muted-foreground">
-          Select a book to start adding notes.
+          {t.noBook}
         </div>
       );
     }
@@ -65,7 +67,7 @@
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-2 text-muted-foreground">
               <List className="h-4 w-4" />
-              <span>Your Notes</span>
+              <span>{t.title}</span>
             </div>
             <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
               <PopoverTrigger asChild>
@@ -75,14 +77,14 @@
                   className="flex items-center gap-2"
                 >
                   <Plus className="h-4 w-4" />
-                  Add Note
+                  {t.add}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-80" align="end">
                 <div className="space-y-4">
-                  <h3 className="font-medium">Add New Note</h3>
+                  <h3 className="font-medium">{t.newTitle}</h3>
                   <Textarea
-                    placeholder="Type your note here..."
+                    placeholder={t.placeholder}
                     value={newNoteContent}
                     onChange={(e) => setNewNoteContent(e.target.value)}
                     dir="auto"
@@ -97,10 +99,10 @@
                         setIsPopoverOpen(false);
                       }}
                     >
-                      Cancel
+                      {common.cancel}
                     </Button>
                     <Button size="sm" onClick={handleAddNote} disabled={isSubmitting || !newNoteContent.trim()}>
-                      Save Note
+                      {t.save}
                     </Button>
                   </div>
                 </div>
@@ -110,7 +112,7 @@
 
           {loading && (
             <div className={card}>
-              <p className="text-sm text-muted-foreground">Loading your notes...</p>
+              <p className="text-sm text-muted-foreground">{t.loading}</p>
             </div>
           )}
 
@@ -123,7 +125,7 @@
           {!loading && !error && notes.length === 0 ? (
             <div className={card}>
               <p className="text-sm text-muted-foreground">
-                No notes yet. Click the "Add Note" button to create your first note.
+                {t.empty}
               </p>
             </div>
           ) : (
@@ -148,9 +150,9 @@
                         </ReactMarkdown>
                       </div>
                       <div className="mt-2 text-xs text-muted-foreground space-x-2 rtl:space-x-reverse">
-                        {createdAt && <span>{createdAt.toLocaleString()}</span>}
+                        {createdAt && <span>{createdAt.toLocaleString(localeOf(lang))}</span>}
                         {note.page_number !== null && note.page_number !== undefined && (
-                          <span className="font-serif">Page {note.page_number}</span>
+                          <span className="font-serif">{t.page(note.page_number)}</span>
                         )}
                       </div>
                     </div>
@@ -161,7 +163,7 @@
                       onClick={() => handleDeleteNote(note.id)}
                     >
                       <Trash2 className="h-4 w-4" />
-                      <span className="sr-only">Delete note</span>
+                      <span className="sr-only">{t.delete}</span>
                     </Button>
                   </div>
                 </div>

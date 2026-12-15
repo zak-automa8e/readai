@@ -11,6 +11,7 @@ import { VolumeControl } from "./VolumeControl";
 import { VoiceSelect } from "./VoiceSelect";
 import { DailyPagesChip } from "./DailyPagesChip";
 import { BookProgressBar, formatTime } from "./BookProgressBar";
+import { useT } from "@/i18n";
 
 /**
  * Docked under every page but the reader while the book keeps playing, beside the sidebar, the full
@@ -21,6 +22,7 @@ import { BookProgressBar, formatTime } from "./BookProgressBar";
  */
 export const MiniPlayer = ({ floating = false }: { floating?: boolean }) => {
   const navigate = useNavigate();
+  const { reader: { player: t }, lang, dir } = useT();
   const { close } = usePlaybackHost();
   const { book, pageNumber, numPages } = useReadingRoom();
   const playback = usePlayback();
@@ -29,16 +31,16 @@ export const MiniPlayer = ({ floating = false }: { floating?: boolean }) => {
   const { isPlaying, isReading, preparingLabel, label, disabled, toggle } = usePlayControl();
   const cover = book.thumbnail_url || book.coverUrl || book.defaultCover;
   const openReader = () => navigate(readPath(book.id));
-  const pageLabel = `Page ${pageNumber}${numPages ? ` of ${numPages}` : ""}`;
+  const pageLabel = t.mini.pageOf(pageNumber, numPages);
 
   const iconButton = "h-8 w-8 shrink-0";
   const prevPage = (
-    <Button variant="ghost" size="icon" className={iconButton} onClick={() => handlePrevPage()} disabled={pageNumber <= 1} aria-label="Previous page" title="Previous page">
+    <Button variant="ghost" size="icon" className={iconButton} onClick={() => handlePrevPage()} disabled={pageNumber <= 1} aria-label={t.prevPage} title={t.prevPage}>
       <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
     </Button>
   );
   const nextPage = (
-    <Button variant="ghost" size="icon" className={iconButton} onClick={() => handleNextPage(false)} disabled={!numPages || pageNumber >= numPages} aria-label="Next page" title="Next page">
+    <Button variant="ghost" size="icon" className={iconButton} onClick={() => handleNextPage(false)} disabled={!numPages || pageNumber >= numPages} aria-label={t.nextPage} title={t.nextPage}>
       <ChevronRight className="h-4 w-4 rtl:rotate-180" />
     </Button>
   );
@@ -62,8 +64,8 @@ export const MiniPlayer = ({ floating = false }: { floating?: boolean }) => {
         className={cn(iconButton, "hidden md:inline-flex")}
         onClick={() => segmentPlayer.skipParagraph(step)}
         disabled={segmentPlayer.currentSeq === null || isReading}
-        aria-label={step < 0 ? "Previous paragraph" : "Next paragraph"}
-        title={step < 0 ? "Previous paragraph" : "Next paragraph"}
+        aria-label={step < 0 ? t.prevParagraph : t.nextParagraph}
+        title={step < 0 ? t.prevParagraph : t.nextParagraph}
       >
         {step < 0 ? <SkipBack className="h-4 w-4 rtl:rotate-180" /> : <SkipForward className="h-4 w-4 rtl:rotate-180" />}
       </Button>
@@ -75,7 +77,7 @@ export const MiniPlayer = ({ floating = false }: { floating?: boolean }) => {
         "w-full border-t border-border bg-card pb-[env(safe-area-inset-bottom)] text-card-foreground",
         floating && "fixed inset-x-0 bottom-0 z-40"
       )}
-      aria-label="Now playing"
+      aria-label={t.nowPlaying}
     >
       <div className="flex h-14 min-w-0 items-center gap-2 px-3 md:grid md:h-[4.5rem] md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)_minmax(0,1fr)] md:gap-6 md:px-4">
         {/* Book */}
@@ -83,8 +85,8 @@ export const MiniPlayer = ({ floating = false }: { floating?: boolean }) => {
           type="button"
           className="flex min-w-0 flex-1 items-center gap-3 rounded-sm text-start focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
           onClick={openReader}
-          aria-label={`Back to ${book.title}`}
-          title="Back to the book"
+          aria-label={t.mini.backTo(book.title)}
+          title={t.mini.backToBook}
         >
           {cover ? (
             <img src={cover} alt="" className="h-10 w-8 shrink-0 rounded-sm border border-border object-cover md:h-12 md:w-9" />
@@ -128,10 +130,11 @@ export const MiniPlayer = ({ floating = false }: { floating?: boolean }) => {
                   onValueChange={(value) => handleSeek(value[0])}
                   className="min-w-16 flex-1"
                   disabled={!audioRef.current || audioDuration === 0}
-                  aria-label="Seek"
+                  dir={dir}
+                  aria-label={t.seek}
                 />
                 <span dir="ltr" className="shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground">
-                  {formatTime(audioCurrentTime)} / {formatTime(audioDuration)}
+                  <bdi>{formatTime(audioCurrentTime, lang)}</bdi> / <bdi>{formatTime(audioDuration, lang)}</bdi>
                 </span>
               </>
             )}
@@ -148,10 +151,10 @@ export const MiniPlayer = ({ floating = false }: { floating?: boolean }) => {
           <div className="hidden md:block">
             <VolumeControl />
           </div>
-          <Button variant="ghost" size="icon" className={cn(iconButton, "hidden md:inline-flex")} onClick={openReader} aria-label="Open the reader" title="Open the reader">
+          <Button variant="ghost" size="icon" className={cn(iconButton, "hidden md:inline-flex")} onClick={openReader} aria-label={t.mini.openReader} title={t.mini.openReader}>
             <Maximize2 className="h-4 w-4" />
           </Button>
-          <Button variant="ghost" size="icon" className={cn(iconButton, "text-muted-foreground")} onClick={close} aria-label="Close player" title="Stop and close">
+          <Button variant="ghost" size="icon" className={cn(iconButton, "text-muted-foreground")} onClick={close} aria-label={t.mini.closePlayer} title={t.mini.stopAndClose}>
             <X className="h-4 w-4" />
           </Button>
         </div>

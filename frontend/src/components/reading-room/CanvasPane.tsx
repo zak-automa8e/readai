@@ -7,6 +7,7 @@ import { Button } from "../ui/button";
 import { useReadingRoom } from "./ReadingRoomContext";
 import { CAPTURE_WIDTH_PX } from "./pageCapture";
 import { PDF_OPTIONS } from "./hooks/usePdfDocument";
+import { useT } from "@/i18n";
 
 // Worker is configured globally in main.tsx - no need to set it here
 
@@ -17,6 +18,7 @@ import { PDF_OPTIONS } from "./hooks/usePdfDocument";
  */
 export const CanvasPane = ({ children }: { children: ReactNode }) => {
   const navigate = useNavigate();
+  const { reader: { view: { canvas: t } } } = useT();
   const { book, pdfUrl, pdfUnavailable, onDocumentLoadSuccess, onDocumentLoadError, prefetchPageNumber, prefetchPageRef } =
     useReadingRoom();
 
@@ -25,7 +27,7 @@ export const CanvasPane = ({ children }: { children: ReactNode }) => {
     if (book.has_pdf && !pdfUnavailable) {
       return (
         <div className="flex h-full items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" aria-label="Loading PDF" />
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" aria-label={t.loadingLabel} />
         </div>
       );
     }
@@ -33,15 +35,15 @@ export const CanvasPane = ({ children }: { children: ReactNode }) => {
       <div className="flex h-full items-center justify-center p-6 text-center">
         <div>
           <p className="mb-2 text-foreground">
-            {pdfUnavailable === "private" ? "The owner made this book private." : "This book's PDF could not be opened."}
+            {pdfUnavailable === "private" ? t.private : t.cannotOpen}
           </p>
           <p className="mb-4 text-sm text-muted-foreground">
             {pdfUnavailable === "private"
-              ? "Your notes and progress are kept in your library."
-              : "Try again in a moment."}
+              ? t.privateNote
+              : t.tryAgain}
           </p>
           <Button onClick={() => navigate("/library")} variant="outline">
-            Back to Library
+            {t.back}
           </Button>
         </div>
       </div>
@@ -59,13 +61,13 @@ export const CanvasPane = ({ children }: { children: ReactNode }) => {
         <div className="flex h-full items-center justify-center">
           <div className="py-4 text-center">
             <div className="mx-auto mb-2 h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent"></div>
-            <p>Loading PDF...</p>
+            <p>{t.loading}</p>
           </div>
         </div>
       }
       error={
         <div className="py-4 text-center text-destructive">
-          <p>Error loading PDF. Please try again.</p>
+          <p>{t.loadError}</p>
         </div>
       }
     >

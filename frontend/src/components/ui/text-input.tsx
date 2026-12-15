@@ -7,9 +7,10 @@ interface TextInputProps {
   className?: string;
   onMessageSubmit?: (value: string) => void;
   placeholder?: string;
+  sendLabel?: string;
 }
 
-export const TextInput = ({ className, onMessageSubmit, placeholder }: TextInputProps) => {
+export const TextInput = ({ className, onMessageSubmit, placeholder, sendLabel }: TextInputProps) => {
   const [value, setValue] = useState("");
 
   const handleSubmit = (e: FormEvent) => {
@@ -28,8 +29,8 @@ export const TextInput = ({ className, onMessageSubmit, placeholder }: TextInput
         className={`bg-secondary/50 ${className || ''}`}
         placeholder={placeholder}
       />
-      <Button type="submit" size="icon" className="shrink-0" disabled={!value.trim()}>
-        <Send className="h-4 w-4" />
+      <Button type="submit" size="icon" className="shrink-0" disabled={!value.trim()} aria-label={sendLabel}>
+        <Send className="h-4 w-4 rtl:-scale-x-100" />
       </Button>
     </form>
   );

@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "@/hooks/use-toast";
+import { currentCopy } from "@/i18n";
 import type { AudioPause } from "@/types/segments";
-
-export const AUDIO_PAUSED_LABEL = "Audio paused: the voice service is out of credit";
 
 /**
  * The server pauses audio generation when the voice provider is out of credit and says so on its listen,
@@ -26,9 +25,10 @@ export const useAudioPauseNotice = () => {
     clearTimerRef.current = setTimeout(() => setAudioPaused(false), holdMs);
     if (Date.now() >= noticeUntilRef.current) {
       noticeUntilRef.current = Date.now() + holdMs;
+      const t = currentCopy().reader.player;
       toast({
-        title: "Audio paused",
-        description: "The voice service is out of credit. Try again in a few minutes.",
+        title: t.audioPausedTitle,
+        description: t.audioPausedBody,
         variant: "destructive",
       });
     }

@@ -4,13 +4,8 @@ import apiService from "@/services/apiService";
 import type { Book } from "@/contexts/BooksContext";
 import { BASE_VOICE_NAME } from "./useVoiceChoice";
 import { isBlankCanvas } from "../blankPage";
-
-interface PrefetchedAudioData {
-  audio: HTMLAudioElement;
-  url: string;
-  duration: number;
-  pageNumber: number;
-}
+import { tt } from "./pageAudioToasts";
+import { usePrefetchCapture, type PrefetchedAudioData } from "./usePrefetchCapture";
 
 interface UsePageAudioParams {
   currentBook: Book | null;
@@ -104,167 +99,25 @@ export const usePageAudio = ({
     prefetchAbortController.current = new AbortController();
     
     toast({
-      title: "Preparing Next Page",
-      description: `Pre-loading page ${targetPageNumber}...`,
+      title: tt().preparingNext,
+      description: tt().preloading(targetPageNumber),
       duration: 2000,
     });
   }, [currentBook, numPages, isPrefetching, prefetchedAudio]);
 
-  // Effect to capture and process the hidden prefetch page once it's rendered
-  useEffect(() => {
-    const processPrefetchPage = async () => {
-      if (!prefetchPageNumber || !prefetchPageRef.current || !currentBook) {
-        return;
-      }
-
-      // Check if prefetch was aborted
-      if (prefetchAbortController.current?.signal.aborted) {
-        setIsPrefetching(false);
-        setPrefetchPageNumber(null);
-        return;
-      }
-
-      // Set when this page has nothing to read, so the prefetch moves on to the next one
-      let skipTo: number | null = null;
-
-      try {
-        // Wait for the hidden page to render
-        await new Promise(resolve => setTimeout(resolve, 1500));
-
-        // Check again if aborted during wait
-        if (prefetchAbortController.current?.signal.aborted) {
-          return;
-        }
-
-        // Capture the hidden page
-        const prefetchCanvas = prefetchPageRef.current.querySelector('canvas');
-        if (!prefetchCanvas) {
-          console.warn('Prefetch: Could not find canvas for page', prefetchPageNumber);
-          return;
-        }
-
-        // Create a new canvas and copy the PDF canvas content
-        const canvas = document.createElement('canvas');
-        canvas.width = prefetchCanvas.width;
-        canvas.height = prefetchCanvas.height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          console.warn('Prefetch: Could not get canvas context');
-          return;
-        }
-        ctx.drawImage(prefetchCanvas, 0, 0);
-
-        if (isBlankCanvas(canvas)) {
-          emptyPagesRef.current.add(prefetchPageNumber);
-          skipTo = nextReadablePage(prefetchPageNumber + 1);
-          return;
-        }
-        const imageBase64 = canvas.toDataURL('image/png');
-
-        // Get text from API (will use cache if available)
-        const textResponse = await apiService.getCachedPageText(
-          currentBook.id, 
-          prefetchPageNumber, 
-          imageBase64
-        );
-
-        if (prefetchAbortController.current?.signal.aborted) {
-          return;
-        }
-
-        const textData = textResponse.text;
-        let pageText = '';
-        if (textData.header?.trim()) {
-          pageText += textData.header.trim() + '\n\n';
-        }
-        if (textData.body?.trim()) {
-          pageText += textData.body.trim();
-        }
-
-        if (!pageText.trim()) {
-          emptyPagesRef.current.add(prefetchPageNumber);
-          skipTo = nextReadablePage(prefetchPageNumber + 1);
-          return;
-        }
-
-        // Get audio from API (will use cache if available)
-        const requestedPersonaId = activePersonaIdRef.current;
-        const audioResponse = await apiService.getCachedPageAudio(
-          currentBook.id,
-          prefetchPageNumber,
-          pageText,
-          BASE_VOICE_NAME,
-          false,
-          requestedPersonaId
-        );
-
-        if (prefetchAbortController.current?.signal.aborted) {
-          return;
-        }
-
-        // Voice changed while the request was in flight - discard the stale audio
-        if (requestedPersonaId !== activePersonaIdRef.current) {
-          return;
-        }
-
-        if (!audioResponse?.audioUrl) {
-          console.warn('Prefetch: No audio URL returned for page', prefetchPageNumber);
-          return;
-        }
-
-        // Create and preload the audio element
-        const prefetchedAudioElement = new Audio(audioResponse.audioUrl);
-        
-        // Wait for audio to be ready
-        await new Promise<void>((resolve, reject) => {
-          prefetchedAudioElement.addEventListener('loadedmetadata', () => resolve());
-          prefetchedAudioElement.addEventListener('error', () => reject(new Error('Audio load failed')));
-          prefetchedAudioElement.load();
-        });
-
-        // Store the prefetched audio
-        const prefetchData: PrefetchedAudioData = {
-          audio: prefetchedAudioElement,
-          url: audioResponse.audioUrl,
-          duration: prefetchedAudioElement.duration,
-          pageNumber: prefetchPageNumber,
-        };
-
-        setPrefetchedAudio(prev => {
-          const newMap = new Map(prev);
-          newMap.set(prefetchPageNumber, prefetchData);
-          return newMap;
-        });
-
-        // Only show toast for newly generated audio, not cached
-        if (!audioResponse.cached) {
-          toast({
-            title: "Next Page Ready",
-            description: `Page ${prefetchPageNumber} is prepared for playback.`,
-            duration: 2000,
-          });
-        }
-
-      } catch (error) {
-        if (error instanceof Error && error.name !== 'AbortError') {
-          console.warn('Prefetch failed for page', prefetchPageNumber, error);
-        }
-      } finally {
-        // A cancelled prefetch has already cleared the controller, so it never chains
-        const stillActive = prefetchAbortController.current && !prefetchAbortController.current.signal.aborted;
-        if (skipTo && stillActive && !prefetchedAudio.has(skipTo)) {
-          prefetchAbortController.current = new AbortController();
-          setPrefetchPageNumber(skipTo);
-        } else {
-          setIsPrefetching(false);
-          setPrefetchPageNumber(null);
-          prefetchAbortController.current = null;
-        }
-      }
-    };
-
-    processPrefetchPage();
-  }, [prefetchPageNumber, currentBook]);
+  usePrefetchCapture({
+    prefetchPageNumber,
+    prefetchPageRef,
+    currentBook,
+    prefetchAbortController,
+    emptyPagesRef,
+    nextReadablePage,
+    activePersonaIdRef,
+    prefetchedAudio,
+    setPrefetchedAudio,
+    setIsPrefetching,
+    setPrefetchPageNumber,
+  });
 
   // Cancel any ongoing prefetch
   const cancelPrefetch = useCallback(() => {
@@ -392,7 +245,7 @@ export const usePageAudio = ({
     if (!forceRefresh && audioRef.current && currentAudioUrl && audioPausedAt > 0) {
       audioRef.current.currentTime = audioPausedAt;
       audioRef.current.play().catch(error => {
-        toast({ title: "Playback Error", description: error.message, variant: "destructive" });
+        toast({ title: tt().playbackError, description: error.message, variant: "destructive" });
         setIsPlaying(false);
       });
       setIsPlaying(true);
@@ -449,13 +302,13 @@ export const usePageAudio = ({
       });
 
       prefetchedAudioElement.addEventListener('error', () => {
-        toast({ title: "Error", description: "Could not play audio.", variant: "destructive" });
+        toast({ title: tt().error, description: tt().couldNotPlay, variant: "destructive" });
         setIsPlaying(false);
       });
       
       // Play immediately
       prefetchedAudioElement.play().catch(error => {
-        toast({ title: "Playback Error", description: error.message, variant: "destructive" });
+        toast({ title: tt().playbackError, description: error.message, variant: "destructive" });
         setIsPlaying(false);
       });
       
@@ -463,7 +316,7 @@ export const usePageAudio = ({
     }
 
     if (!pageRef.current) {
-      toast({ title: "Error", description: "Reading area not found.", variant: "destructive" });
+      toast({ title: tt().error, description: tt().areaNotFound, variant: "destructive" });
       return;
     }
 
@@ -477,7 +330,7 @@ export const usePageAudio = ({
     const canvas = await capturePage();
 
     if (!canvas) {
-      toast({ title: "Capture Failed", description: "Could not capture the current page content.", variant: "destructive" });
+      toast({ title: tt().captureFailed, description: tt().captureFailedBody, variant: "destructive" });
       setIsReading(false);
       return;
     }
@@ -486,11 +339,11 @@ export const usePageAudio = ({
       const handleEmptyPage = () => {
         emptyPagesRef.current.add(pageNumber);
         if (autoPlayEnabled && nextReadablePage(pageNumber + 1)) {
-          toast({ title: "Blank Page Skipped", description: `Page ${pageNumber} has nothing to read.`, duration: 2000 });
+          toast({ title: tt().blankSkipped, description: tt().blankSkippedBody(pageNumber), duration: 2000 });
           setShouldAutoPlay(true);
           handleNextPage(true);
         } else {
-          toast({ title: "No Text Found", description: "Could not find any text on the current page." });
+          toast({ title: tt().noText, description: tt().noTextBody });
         }
       };
 
@@ -506,9 +359,9 @@ export const usePageAudio = ({
       try {
         textResponse = await apiService.getCachedPageText(currentBook.id, pageNumber, imageBase64, forceRefresh);
       } catch (error) {
-        const errorMessage = error instanceof Error ? error.message : "Cannot connect to backend server. Is it running?";
+        const errorMessage = error instanceof Error ? error.message : tt().noBackend;
         toast({ 
-          title: "Connection Error", 
+          title: tt().connection, 
           description: errorMessage,
           variant: "destructive" 
         });
@@ -535,8 +388,8 @@ export const usePageAudio = ({
       // Show cache status for text
       if (textResponse.cached) {
         toast({ 
-          title: "Text Loaded from Cache", 
-          description: "Previously processed text loaded instantly.",
+          title: tt().textCached, 
+          description: tt().textCachedBody,
           duration: 2000
         });
       }
@@ -548,16 +401,16 @@ export const usePageAudio = ({
       } catch (error) {
         if (error instanceof Error && error.message === "RATE_LIMIT_EXCEEDED") {
           toast({ 
-            title: "Rate Limit Reached", 
-            description: "Text-to-speech API rate limit reached. Please try again later.",
+            title: tt().rateLimit, 
+            description: tt().rateLimitBody,
             duration: 5000
           });
           setIsReading(false);
           return;
         } else {
           toast({ 
-            title: "Connection Error", 
-            description: "Cannot connect to backend server for audio generation.",
+            title: tt().connection, 
+            description: tt().noAudioBackend,
             variant: "destructive" 
           });
           setIsReading(false);
@@ -572,8 +425,8 @@ export const usePageAudio = ({
       // Show cache status for audio
       if (audioResponse.cached) {
         toast({ 
-          title: "Audio Loaded from Cache", 
-          description: "Previously generated audio loaded instantly.",
+          title: tt().audioCached, 
+          description: tt().audioCachedBody,
           duration: 2000
         });
       }
@@ -599,7 +452,7 @@ export const usePageAudio = ({
 
       newAudio.addEventListener('canplaythrough', () => {
         newAudio.play().catch(error => {
-          toast({ title: "Playback Error", description: "Could not play audio: " + error.message, variant: "destructive" });
+          toast({ title: tt().playbackError, description: tt().couldNotPlayWith(error.message), variant: "destructive" });
           setIsPlaying(false);
         });
       });
@@ -627,7 +480,7 @@ export const usePageAudio = ({
       });
 
       newAudio.addEventListener('error', (e) => {
-        toast({ title: "Error", description: "Could not play audio.", variant: "destructive" });
+        toast({ title: tt().error, description: tt().couldNotPlay, variant: "destructive" });
         setIsPlaying(false);
       });
       
@@ -635,7 +488,7 @@ export const usePageAudio = ({
       newAudio.load();
 
     } catch (error) {
-      toast({ title: "Reading Failed", description: error instanceof Error ? error.message : "An unknown error occurred.", variant: "destructive" });
+      toast({ title: tt().readingFailed, description: error instanceof Error ? error.message : tt().unknown, variant: "destructive" });
     } finally {
       setIsReading(false);
     }

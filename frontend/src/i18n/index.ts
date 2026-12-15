@@ -5,8 +5,13 @@ import { SIDEBAR } from "./sidebar";
 import { HOME } from "./home";
 import { LIBRARY } from "./library";
 import { BOOK_DIALOGS } from "./bookDialogs";
+import { DISCOVER } from "./discover";
+import { VOICE } from "./voice";
+import { ANALYTICS } from "./analytics";
+import { SETTINGS } from "./settings";
+import { READER_COPY } from "./readerCopy";
 
-export { count, num, localeOf } from "./format";
+export { count, num, decimal, localeOf } from "./format";
 
 /** The copy of every area in one language. */
 export const copyFor = (lang: Lang) => ({
@@ -18,6 +23,11 @@ export const copyFor = (lang: Lang) => ({
   home: HOME[lang],
   library: LIBRARY[lang],
   dialogs: BOOK_DIALOGS[lang],
+  discover: DISCOVER[lang],
+  voice: VOICE[lang],
+  analytics: ANALYTICS[lang],
+  settings: SETTINGS[lang],
+  reader: READER_COPY[lang],
 });
 
 /** For code outside React (toasts raised by a context); UIProvider keeps <html lang> current. */
