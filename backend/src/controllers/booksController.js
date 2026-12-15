@@ -272,8 +272,7 @@ const uploadPDF = async (req, res) => {
       success: true,
       message: 'PDF uploaded successfully',
       book,
-      userBook,
-      upload: uploadResult
+      userBook
     });
   } catch (error) {
     logger.error('Error uploading PDF:', error);
