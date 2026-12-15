@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import apiService from '@/services/apiService';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { AlertCircle, CheckCircle } from 'lucide-react';
+import { useT } from '@/i18n';
 
 export function BackendHealthCheck() {
+  const { common: t } = useT();
   const [isBackendAvailable, setIsBackendAvailable] = useState<boolean | null>(null);
   const [checkAttempts, setCheckAttempts] = useState(0);
   const [isVisible, setIsVisible] = useState(false);
@@ -82,9 +84,9 @@ export function BackendHealthCheck() {
       {isBackendAvailable === true && (
         <Alert className="bg-card border-primary">
           <CheckCircle className="h-4 w-4 text-primary" />
-          <AlertTitle className="text-primary">Connected</AlertTitle>
+          <AlertTitle className="text-primary">{t.connected}</AlertTitle>
           <AlertDescription className="text-muted-foreground">
-            Successfully connected to the backend server.
+            {t.connectedBody}
           </AlertDescription>
         </Alert>
       )}
@@ -92,14 +94,12 @@ export function BackendHealthCheck() {
       {isBackendAvailable === false && (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
-          <AlertTitle>Connection Error</AlertTitle>
+          <AlertTitle>{t.connectionError}</AlertTitle>
           <AlertDescription>
-            Cannot connect to the backend server. Some features may not work properly.
+            {t.connectionBody}
             <div className="mt-2">
               <ul className="list-disc ps-5 text-sm">
-                <li>Make sure the backend server is running</li>
-                <li>Check if it's running on the correct port (3001)</li>
-                <li>Restart the application if problems persist</li>
+                {t.connectionSteps.map((step) => <li key={step}>{step}</li>)}
               </ul>
             </div>
           </AlertDescription>

@@ -6,6 +6,10 @@ import { listeningService } from '@/services/listeningService';
 import { sharingService, type BookCategory, type SharingUpdate } from '@/services/sharingService';
 import type { BookMode } from '@/types/segments';
 import { toLibraryBook } from './libraryBook';
+import { currentCopy } from '@/i18n';
+
+// BooksProvider sits above UIProvider, so toasts read the language off <html lang>
+const copy = () => currentCopy().common;
 
 export type BookUnavailable = 'private' | 'deleted';
 
@@ -107,10 +111,10 @@ export function BooksProvider({ children }: { children: React.ReactNode }) {
         setBooks([]);
       }
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to load library';
+      const errorMessage = err instanceof Error ? err.message : copy().loadFailed;
       setError(errorMessage);
       toast({
-        title: "Error",
+        title: copy().error,
         description: errorMessage,
         variant: "destructive"
       });
@@ -266,8 +270,8 @@ export function BooksProvider({ children }: { children: React.ReactNode }) {
         setBooks(prevBooks => [...prevBooks, newBook]);
         
         toast({
-          title: "Success",
-          description: "Book added to library",
+          title: copy().success,
+          description: copy().bookAdded,
         });
 
         // Background refresh: poll for thumbnail_url update up to ~30s
@@ -292,13 +296,13 @@ export function BooksProvider({ children }: { children: React.ReactNode }) {
 
         return newBook.id;
       } else {
-        throw new Error('Failed to create book');
+        throw new Error(copy().createFailed);
       }
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to add book';
+      const errorMessage = err instanceof Error ? err.message : copy().addFailed;
       setError(errorMessage);
       toast({
-        title: "Error",
+        title: copy().error,
         description: errorMessage,
         variant: "destructive"
       });
@@ -341,8 +345,8 @@ export function BooksProvider({ children }: { children: React.ReactNode }) {
         setBooks(prevBooks => [...prevBooks, newBook]);
 
         toast({
-          title: "Success",
-          description: "PDF uploaded successfully",
+          title: copy().success,
+          description: copy().pdfUploaded,
         });
 
         // Background refresh: poll for thumbnail_url update up to ~30s
@@ -365,13 +369,13 @@ export function BooksProvider({ children }: { children: React.ReactNode }) {
 
         return newBook;
       } else {
-        throw new Error('Failed to upload PDF');
+        throw new Error(copy().uploadFailed);
       }
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to upload PDF';
+      const errorMessage = err instanceof Error ? err.message : copy().uploadFailed;
       setError(errorMessage);
       toast({
-        title: "Error",
+        title: copy().error,
         description: errorMessage,
         variant: "destructive"
       });
@@ -393,16 +397,16 @@ export function BooksProvider({ children }: { children: React.ReactNode }) {
         setCurrentBook(null);
       }
       toast({
-        title: "Success",
+        title: copy().success,
         description: response.fullyDeleted || response.tombstoned
-          ? "Book deleted."
-          : "Book removed from your library.",
+          ? copy().bookDeleted
+          : copy().bookRemoved,
       });
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to remove book';
+      const errorMessage = err instanceof Error ? err.message : copy().removeFailed;
       setError(errorMessage);
       toast({
-        title: "Error",
+        title: copy().error,
         description: errorMessage,
         variant: "destructive"
       });
@@ -430,17 +434,17 @@ export function BooksProvider({ children }: { children: React.ReactNode }) {
           setCurrentBook({ ...currentBook, ...response.book });
         }
         toast({
-          title: "Success",
-          description: "Book updated successfully",
+          title: copy().success,
+          description: copy().bookUpdated,
         });
       } else {
-        throw new Error('Failed to update book');
+        throw new Error(copy().updateFailed);
       }
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to update book';
+      const errorMessage = err instanceof Error ? err.message : copy().updateFailed;
       setError(errorMessage);
       toast({
-        title: "Error",
+        title: copy().error,
         description: errorMessage,
         variant: "destructive"
       });

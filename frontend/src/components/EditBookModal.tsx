@@ -6,6 +6,7 @@ import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Book } from "@/contexts/BooksContext";
 import { X, Upload } from "lucide-react";
+import { useT } from "@/i18n";
 
 interface EditBookModalProps {
   book: Book;
@@ -15,6 +16,8 @@ interface EditBookModalProps {
 }
 
 export function EditBookModal({ book, isOpen, onClose, onSave }: EditBookModalProps) {
+  const { dialogs, common } = useT();
+  const t = dialogs.edit;
   const [title, setTitle] = useState(book.title);
   const [author, setAuthor] = useState(book.author || "");
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -62,39 +65,39 @@ export function EditBookModal({ book, isOpen, onClose, onSave }: EditBookModalPr
     <Dialog open={isOpen} onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Edit Book Details</DialogTitle>
+          <DialogTitle>{t.title}</DialogTitle>
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="space-y-2">
-            <Label htmlFor="title">Title</Label>
+            <Label htmlFor="title">{t.titleLabel}</Label>
             <Input
               id="title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Book title"
+              placeholder={t.titlePlaceholder}
               required
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="author">Author (Optional)</Label>
+            <Label htmlFor="author">{t.authorLabel}</Label>
             <Input
               id="author"
               value={author}
               onChange={(e) => setAuthor(e.target.value)}
-              placeholder="Author name"
+              placeholder={t.authorPlaceholder}
             />
           </div>
 
           <div className="space-y-2">
-            <Label>Cover Image</Label>
+            <Label>{t.cover}</Label>
       <div className="flex items-center gap-4">
               <div className="relative aspect-[3/4] w-32 bg-muted rounded-lg overflow-hidden">
         {(previewUrl || book.thumbnail_url || book.coverUrl || book.defaultCover) ? (
                   <>
                     <img
             src={previewUrl || book.thumbnail_url || book.coverUrl || book.defaultCover}
-                      alt="Cover preview"
+                      alt={t.coverAlt}
                       className="w-full h-full object-cover"
                     />
                     {previewUrl && (
@@ -111,7 +114,7 @@ export function EditBookModal({ book, isOpen, onClose, onSave }: EditBookModalPr
                   </>
                 ) : (
                   <div className="flex items-center justify-center h-full text-muted-foreground text-sm">
-                    No Cover
+                    {t.noCover}
                   </div>
                 )}
               </div>
@@ -124,7 +127,7 @@ export function EditBookModal({ book, isOpen, onClose, onSave }: EditBookModalPr
                   onClick={() => fileInputRef.current?.click()}
                 >
                   <Upload className="h-4 w-4 me-2" />
-                  Upload New Cover
+                  {t.uploadCover}
                 </Button>
                 <input
                   type="file"
@@ -134,7 +137,7 @@ export function EditBookModal({ book, isOpen, onClose, onSave }: EditBookModalPr
                   className="hidden"
                 />
                 <p className="text-xs text-muted-foreground mt-2">
-                  Upload a custom cover image or keep the default PDF cover
+                  {t.coverHelp}
                 </p>
               </div>
             </div>
@@ -142,9 +145,9 @@ export function EditBookModal({ book, isOpen, onClose, onSave }: EditBookModalPr
 
           <div className="flex justify-end gap-2">
             <Button type="button" variant="outline" onClick={handleCancel}>
-              Cancel
+              {common.cancel}
             </Button>
-            <Button type="submit">Save Changes</Button>
+            <Button type="submit">{t.save}</Button>
           </div>
         </form>
       </DialogContent>

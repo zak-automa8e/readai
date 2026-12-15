@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useState } from 'react'
 import { toast } from '@/hooks/use-toast'
+import { currentCopy } from '@/i18n'
 import { renewSession, SESSION_ENDED, SESSION_RENEWED, type StoredSession } from '@/lib/session'
 
 // Renew this long before the access token expires
@@ -124,7 +125,8 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     const onRenewed = (event: Event) => setSession((event as CustomEvent<StoredSession>).detail)
     const onEnded = () => {
       clearSession()
-      toast({ title: 'Your session ended', description: 'Sign in again to continue.' })
+      const { common } = currentCopy()
+      toast({ title: common.sessionEnded, description: common.sessionEndedBody })
     }
     window.addEventListener(SESSION_RENEWED, onRenewed)
     window.addEventListener(SESSION_ENDED, onEnded)

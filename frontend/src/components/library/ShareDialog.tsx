@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
 import { useBooks, type Book } from "@/contexts/BooksContext";
 import { BOOK_CATEGORIES, type BookCategory } from "@/services/sharingService";
+import { useT } from "@/i18n";
 
 interface ShareDialogProps {
   book: Book;
@@ -18,6 +19,8 @@ interface ShareDialogProps {
 /** The owner's sharing choices: public or private, its category, and the right to share (spec S1-S6). */
 export function ShareDialog({ book, onClose }: ShareDialogProps) {
   const { setBookSharing } = useBooks();
+  const { dialogs, common, dir } = useT();
+  const t = dialogs.share;
   const [isPublic, setIsPublic] = useState(book.visibility === "public");
   const [category, setCategory] = useState<BookCategory | "">(book.category ?? "");
   const [rightsConfirmed, setRightsConfirmed] = useState(false);
@@ -37,7 +40,7 @@ export function ShareDialog({ book, onClose }: ShareDialogProps) {
       );
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Sharing could not be saved.");
+      setError(err instanceof Error ? err.message : t.saveFailed);
     } finally {
       setSaving(false);
     }
@@ -47,29 +50,27 @@ export function ShareDialog({ book, onClose }: ShareDialogProps) {
     <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Share "{book.title}"</DialogTitle>
-          <DialogDescription>
-            A public book appears on Discover and any reader can add it to their library.
-          </DialogDescription>
+          <DialogTitle>{t.title(book.title)}</DialogTitle>
+          <DialogDescription>{t.description}</DialogDescription>
         </DialogHeader>
 
         <div className="space-y-5">
           <div className="flex items-center justify-between gap-4">
-            <Label htmlFor="share-public">Public</Label>
+            <Label htmlFor="share-public">{t.public}</Label>
             <Switch id="share-public" checked={isPublic} onCheckedChange={setIsPublic} disabled={saving} />
           </div>
 
           {isPublic && (
             <>
               <div className="space-y-2">
-                <Label htmlFor="share-category">Category</Label>
-                <Select value={category} onValueChange={(value) => setCategory(value as BookCategory)} disabled={saving}>
+                <Label htmlFor="share-category">{t.category}</Label>
+                <Select dir={dir} value={category} onValueChange={(value) => setCategory(value as BookCategory)} disabled={saving}>
                   <SelectTrigger id="share-category">
-                    <SelectValue placeholder="Choose a category" />
+                    <SelectValue placeholder={t.chooseCategory} />
                   </SelectTrigger>
                   <SelectContent>
                     {BOOK_CATEGORIES.map((c) => (
-                      <SelectItem key={c.value} value={c.value}>{c.label}</SelectItem>
+                      <SelectItem key={c.value} value={c.value}>{t.categories[c.value] ?? c.label}</SelectItem>
                     ))}
                   </SelectContent>
                 </Select>
@@ -83,7 +84,7 @@ export function ShareDialog({ book, onClose }: ShareDialogProps) {
                   disabled={saving}
                 />
                 <Label htmlFor="share-rights" className="font-normal leading-snug">
-                  I have the right to share this book
+                  {t.rights}
                 </Label>
               </div>
             </>
@@ -91,7 +92,7 @@ export function ShareDialog({ book, onClose }: ShareDialogProps) {
 
           {!isPublic && alreadyPublic && (
             <p className="text-sm text-muted-foreground">
-              Readers who already added this book keep it. It leaves Discover.
+              {t.leavesDiscover}
             </p>
           )}
 
@@ -102,10 +103,10 @@ export function ShareDialog({ book, onClose }: ShareDialogProps) {
           )}
 
           <div className="flex justify-end gap-2">
-            <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
+            <Button variant="outline" onClick={onClose} disabled={saving}>{common.cancel}</Button>
             <Button onClick={submit} disabled={!canSubmit}>
               {saving && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
-              {isPublic ? "Make public" : "Make private"}
+              {isPublic ? t.makePublic : t.makePrivate}
             </Button>
           </div>
         </div>

@@ -26,6 +26,7 @@ import { readPath } from "@/components/reading-room/hooks/useBookFromUrl";
 import { toast } from "@/hooks/use-toast";
 import { BookModeChoice } from "./BookModeChoice";
 import type { BookMode } from "@/types/segments";
+import { num, useT } from "@/i18n";
 
 interface AddBookModalProps {
   isOpen: boolean;
@@ -51,6 +52,8 @@ interface BookMetadata {
 export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
   const { uploadPDF, addBook, setCurrentBook } = useBooks();
   const navigate = useNavigate();
+  const { dialogs, common, lang, dir } = useT();
+  const t = dialogs.add;
   
   // Core state
   const [uploadState, setUploadState] = useState<UploadState>('idle');
@@ -70,12 +73,11 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
 
   // Format file size helper
   const formatFileSize = useCallback((bytes: number): string => {
-    if (bytes === 0) return '0 Bytes';
+    if (bytes === 0) return `${num(0, lang)} ${t.sizeUnits[0]}`;
     const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-  }, []);
+    return num(parseFloat((bytes / Math.pow(k, i)).toFixed(2)), lang) + ' ' + t.sizeUnits[i];
+  }, [lang, t]);
 
   // Reset modal state
   const resetModal = useCallback(() => {
@@ -106,8 +108,8 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
     // Validate file type
     if (file.type !== 'application/pdf') {
       toast({
-        title: "Invalid File",
-        description: "Please upload a PDF file",
+        title: t.invalidFile,
+        description: t.invalidFileBody,
         variant: "destructive"
       });
       return;
@@ -161,7 +163,7 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
       setUploadedBook(book);
       setUploadState('success');
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to upload PDF';
+      const message = error instanceof Error ? error.message : common.uploadFailed;
       setErrorMessage(message);
       setUploadState('error');
     }
@@ -210,7 +212,7 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
       // so we'll show a simplified success state
       setUploadState('success');
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Failed to add book from URL';
+      const message = error instanceof Error ? error.message : t.urlFailed;
       setErrorMessage(message);
       setUploadState('error');
     }
@@ -232,22 +234,22 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
 
   // Render different stages
   const renderIdleState = () => (
-    <Tabs value={uploadMethod} onValueChange={(value) => setUploadMethod(value as UploadMethod)} className="w-full">
+    <Tabs value={uploadMethod} dir={dir} onValueChange={(value) => setUploadMethod(value as UploadMethod)} className="w-full">
       <TabsList className="grid w-full grid-cols-2">
         <TabsTrigger value="file" className="flex items-center gap-2">
           <Upload className="h-4 w-4" />
-          Upload file
+          {t.tabFile}
         </TabsTrigger>
         <TabsTrigger value="url" className="flex items-center gap-2">
           <Link className="h-4 w-4" />
-          From URL
+          {t.tabUrl}
         </TabsTrigger>
       </TabsList>
       
       <TabsContent value="file" className="mt-6">
         <div className="space-y-4">
           <div className="text-sm text-muted-foreground">
-            Choose a PDF file from your device to add to your library.
+            {t.chooseFile}
           </div>
           <Button
             variant="outline"
@@ -257,7 +259,7 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
           >
             <div className="flex flex-col items-center">
               <Upload className="h-6 w-6 mb-2" />
-              <span>Click to select PDF file</span>
+              <span>{t.selectPdf}</span>
             </div>
           </Button>
           <input
@@ -273,12 +275,12 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
       <TabsContent value="url" className="mt-6">
         <div className="space-y-4">
           <div className="text-sm text-muted-foreground">
-            Enter a direct link to a PDF file. The file will be downloaded and added to your library.
+            {t.urlHelp}
           </div>
           <div className="flex gap-2">
             <Input
               type="url"
-              placeholder="Paste PDF URL here..."
+              placeholder={t.urlPlaceholder}
               value={urlInput}
               onChange={(e) => setUrlInput(e.target.value)}
               className="flex-1 min-w-0"
@@ -294,7 +296,7 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
               className="flex-shrink-0"
             >
               <Plus className="h-4 w-4 me-2" />
-              Add
+              {t.add}
             </Button>
           </div>
           <BookModeChoice value={mode} onChange={setMode} />
@@ -316,7 +318,7 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
                 {selectedFile?.sizeFormatted}
               </Badge>
             </div>
-            <p className="text-xs text-muted-foreground mt-1">PDF Document</p>
+            <p className="text-xs text-muted-foreground mt-1">{t.pdfDocument}</p>
           </div>
         </div>
       </div>
@@ -324,35 +326,35 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
       {/* Metadata form */}
       <div className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="title">Book Title *</Label>
+          <Label htmlFor="title">{t.titleLabel}</Label>
           <Input
             id="title"
             value={metadata.title}
             onChange={(e) => setMetadata(prev => ({ ...prev, title: e.target.value }))}
-            placeholder="Enter book title"
+            placeholder={t.titlePlaceholder}
             className="w-full min-w-0"
             required
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="author">Author (Optional)</Label>
+          <Label htmlFor="author">{t.authorLabel}</Label>
           <Input
             id="author"
             value={metadata.author}
             onChange={(e) => setMetadata(prev => ({ ...prev, author: e.target.value }))}
-            placeholder="Enter author name"
+            placeholder={t.authorPlaceholder}
             className="w-full min-w-0"
           />
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="description">Description (Optional)</Label>
+          <Label htmlFor="description">{t.descLabel}</Label>
           <Textarea
             id="description"
             value={metadata.description}
             onChange={(e) => setMetadata(prev => ({ ...prev, description: e.target.value }))}
-            placeholder="Enter book description"
+            placeholder={t.descPlaceholder}
             className="w-full min-w-0 resize-none"
             rows={3}
           />
@@ -369,12 +371,12 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
           className="gap-2"
         >
           <ArrowLeft className="h-4 w-4 rtl:rotate-180" />
-          Choose Different File
+          {t.chooseDifferent}
         </Button>
-        
+
         <div className="flex gap-2">
           <Button variant="outline" onClick={handleClose}>
-            Cancel
+            {common.cancel}
           </Button>
           <Button 
             onClick={handleFileUpload}
@@ -382,7 +384,7 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
             className="gap-2"
           >
             <Upload className="h-4 w-4" />
-            Upload Book
+            {t.uploadBook}
           </Button>
         </div>
       </div>
@@ -393,13 +395,13 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
     <div className="text-center py-8 space-y-4">
       <Loader2 className="h-8 w-8 text-muted-foreground animate-spin mx-auto" />
       <div>
-        <h3 className="font-medium text-lg">Uploading your book...</h3>
+        <h3 className="font-medium text-lg">{t.uploading}</h3>
         <p className="text-muted-foreground text-sm">
-          Please wait while we process your {uploadMethod === 'file' ? 'PDF file' : 'book URL'}
+          {uploadMethod === 'file' ? t.waitFile : t.waitUrl}
         </p>
       </div>
       <div className="text-xs text-muted-foreground">
-        This may take a few moments for larger files
+        {t.slowNote}
       </div>
     </div>
   );
@@ -409,9 +411,9 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
       <Check className="h-8 w-8 text-primary mx-auto" />
       
       <div>
-        <h3 className="font-medium text-lg">Book added successfully!</h3>
+        <h3 className="font-medium text-lg">{t.successTitle}</h3>
         <p className="text-muted-foreground text-sm">
-          Your book has been uploaded and is ready to read
+          {t.successBody}
         </p>
       </div>
 
@@ -422,10 +424,10 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
             <div className="flex-1 min-w-0">
               <h4 className="font-medium text-sm truncate">{uploadedBook.title}</h4>
               {uploadedBook.author && (
-                <p className="text-xs text-muted-foreground truncate">by {uploadedBook.author}</p>
+                <p className="text-xs text-muted-foreground truncate">{t.by(uploadedBook.author)}</p>
               )}
               <p className="text-xs text-muted-foreground mt-1">
-                Added {new Date(uploadedBook.uploadDate).toLocaleDateString()}
+                {t.addedOn(new Date(uploadedBook.uploadDate).toLocaleDateString(common.dateLocale))}
               </p>
             </div>
           </div>
@@ -436,17 +438,17 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
         {uploadedBook && (
           <Button onClick={handleViewBook} className="gap-2">
             <Eye className="h-4 w-4" />
-            Read Book Now
+            {t.readNow}
           </Button>
         )}
         
         <div className="flex gap-2">
           <Button variant="outline" onClick={handleAddAnother} className="gap-2 flex-1">
             <Plus className="h-4 w-4" />
-            Add Another Book
+            {t.addAnother}
           </Button>
           <Button variant="outline" onClick={handleClose} className="flex-1">
-            Close
+            {common.close}
           </Button>
         </div>
       </div>
@@ -458,9 +460,9 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
       <AlertCircle className="h-8 w-8 text-destructive mx-auto" />
       
       <div>
-        <h3 className="font-medium text-lg">Upload failed</h3>
+        <h3 className="font-medium text-lg">{t.failedTitle}</h3>
         <p className="text-muted-foreground text-sm">
-          There was an error uploading your book
+          {t.failedBody}
         </p>
       </div>
 
@@ -484,37 +486,22 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
           className="gap-2"
         >
           <RefreshCw className="h-4 w-4" />
-          Try Again
+          {t.tryAgain}
         </Button>
         
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => setUploadState('idle')} className="flex-1">
-            Choose Different File
+            {t.chooseDifferent}
           </Button>
           <Button variant="outline" onClick={handleClose} className="flex-1">
-            Cancel
+            {common.cancel}
           </Button>
         </div>
       </div>
     </div>
   );
 
-  const getModalTitle = () => {
-    switch (uploadState) {
-      case 'idle':
-        return 'Add a book';
-      case 'fileSelected':
-        return 'Book details';
-      case 'uploading':
-        return 'Uploading book';
-      case 'success':
-        return 'Upload complete';
-      case 'error':
-        return 'Upload failed';
-      default:
-        return 'Add a book';
-    }
-  };
+  const getModalTitle = () => t.titles[uploadState] ?? t.titles.idle;
 
   const getModalContent = () => {
     switch (uploadState) {

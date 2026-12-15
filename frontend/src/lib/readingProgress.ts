@@ -1,5 +1,7 @@
 import type { Book } from "@/contexts/BooksContext";
 import { loadPosition } from "@/components/reading-room/readingPosition";
+import type { Lang } from "@/contexts/UIContext";
+import { COMMON } from "@/i18n/common";
 
 export interface BookProgress {
   page: number;
@@ -20,21 +22,20 @@ export function bookProgress(book: Book): BookProgress {
   return { page, pages, percent, started: page > 1 || Boolean(book.last_read_at) };
 }
 
-/** "0 min", "12 min", "1 h 05 min". */
-export function formatDuration(seconds: number) {
-  const minutes = Math.floor(seconds / 60);
-  if (minutes < 60) return `${minutes} min`;
-  return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`;
+/** "0 min", "12 min", "1 h 05 min"; in Arabic, words with the right plural. */
+export function formatDuration(seconds: number, lang: Lang = "en") {
+  return COMMON[lang].duration(seconds);
 }
 
 /** "Today", "Yesterday", "3 days ago", else a short date. */
-export function formatAgo(iso: string | undefined, now = Date.now()) {
+export function formatAgo(iso: string | undefined, lang: Lang = "en", now = Date.now()) {
   if (!iso) return "";
+  const copy = COMMON[lang];
   const then = new Date(iso);
   const startOf = (d: Date) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((startOf(new Date(now)) - startOf(then)) / 86_400_000);
-  if (days <= 0) return "Today";
-  if (days === 1) return "Yesterday";
-  if (days < 7) return `${days} days ago`;
-  return then.toLocaleDateString([], { day: "numeric", month: "short", year: then.getFullYear() === new Date(now).getFullYear() ? undefined : "numeric" });
+  if (days <= 0) return copy.today;
+  if (days === 1) return copy.yesterday;
+  if (days < 7) return copy.daysAgo(days);
+  return then.toLocaleDateString(copy.dateLocale ?? [], { day: "numeric", month: "short", year: then.getFullYear() === new Date(now).getFullYear() ? undefined : "numeric" });
 }
