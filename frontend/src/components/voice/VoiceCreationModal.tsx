@@ -9,7 +9,7 @@ import { Play, Pause, Loader2, Save } from "lucide-react";
 import { voicePersonaService } from "@/services/voicePersonaService";
 import { VoicePersona } from "@/types/voicePersona";
 import { toast } from "sonner";
-import { useT } from "@/i18n";
+import { useT, voiceLabel } from "@/i18n";
 
 const PACES: VoicePersona['pace'][] = ["slow", "normal", "fast"];
 const TONES: VoicePersona['tone'][] = ["neutral", "warm", "professional", "dramatic"];
@@ -23,7 +23,7 @@ interface VoiceCreationModalProps {
 }
 
 export const VoiceCreationModal = ({ open, onOpenChange, onSuccess, initialData }: VoiceCreationModalProps) => {
-    const { dir, common, voice } = useT();
+    const { dir, common, voice, voiceNames } = useT();
     const t = voice.modal;
     const [loading, setLoading] = useState(false);
     const [previewLoading, setPreviewLoading] = useState(false);
@@ -212,7 +212,7 @@ export const VoiceCreationModal = ({ open, onOpenChange, onSuccess, initialData 
                                 </SelectTrigger>
                                 <SelectContent>
                                     {Object.entries(t.baseVoices).map(([name, kind]) => (
-                                        <SelectItem key={name} value={name}><bdi>{name}</bdi> ({kind})</SelectItem>
+                                        <SelectItem key={name} value={name}><bdi>{voiceLabel(voiceNames, name)}</bdi> ({kind})</SelectItem>
                                     ))}
                                 </SelectContent>
                             </Select>

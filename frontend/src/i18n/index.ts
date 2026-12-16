@@ -10,8 +10,10 @@ import { VOICE } from "./voice";
 import { ANALYTICS } from "./analytics";
 import { SETTINGS } from "./settings";
 import { READER_COPY } from "./readerCopy";
+import { VOICE_NAMES } from "./voiceNames";
 
 export { count, num, decimal, localeOf } from "./format";
+export { voiceLabel } from "./voiceNames";
 
 /** The copy of every area in one language. */
 export const copyFor = (lang: Lang) => ({
@@ -28,6 +30,7 @@ export const copyFor = (lang: Lang) => ({
   analytics: ANALYTICS[lang],
   settings: SETTINGS[lang],
   reader: READER_COPY[lang],
+  voiceNames: VOICE_NAMES[lang],
 });
 
 /** For code outside React (toasts raised by a context); UIProvider keeps <html lang> current. */

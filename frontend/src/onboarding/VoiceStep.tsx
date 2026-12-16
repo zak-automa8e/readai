@@ -1,6 +1,7 @@
 import { Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { VOICES, type GuideLang, type WelcomeCopy } from "./welcomeCopy";
+import { VOICE_NAMES } from "@/i18n/voiceNames";
 
 interface VoiceStepProps {
   t: WelcomeCopy;
@@ -35,7 +36,7 @@ export const VoiceStep = ({ t, lang, voice, hearing, onHear, onPick }: VoiceStep
           {hearing === v.id ? <span className="ob-bars" aria-hidden="true"><i /><i /><i /><i /><i /></span> : <Play className="h-3.5 w-3.5 fill-current" />}
         </button>
         <button type="button" onClick={() => onPick(v.id)} aria-pressed={voice === v.id} className="flex min-w-0 flex-1 flex-col py-1 text-start">
-          <b dir="ltr" className="self-start font-medium">{v.id}</b>
+          <b dir="auto" className="self-start font-medium">{VOICE_NAMES[lang][v.id] ?? v.id}</b>
           <small className="text-[12.5px] text-muted-foreground">{v[lang]}</small>
         </button>
         {voice === v.id && (

@@ -21,11 +21,11 @@ import { VoicePersona } from "@/types/voicePersona";
 import { VoiceCreationModal } from "@/components/voice/VoiceCreationModal";
 import { toast } from "sonner";
 import { formatAgo } from "@/lib/readingProgress";
-import { num, useT } from "@/i18n";
+import { num, useT, voiceLabel } from "@/i18n";
 
 const VoiceStudio = () => {
   const queryClient = useQueryClient();
-  const { lang, common, library, voice: t } = useT();
+  const { lang, common, library, voice: t, voiceNames } = useT();
   const [currentlyPlaying, setCurrentlyPlaying] = useState<string | null>(null);
   const [audioElement, setAudioElement] = useState<HTMLAudioElement | null>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -179,13 +179,13 @@ const VoiceStudio = () => {
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
-                            <h3 dir="auto" className="font-serif font-semibold text-foreground">{voice.name}</h3>
+                            <h3 dir="auto" className="font-serif font-semibold text-foreground">{voiceLabel(voiceNames, voice.name)}</h3>
                             {voice.is_featured && (
                               <Crown className="h-4 w-4 text-primary" />
                             )}
                           </div>
                           <p className="text-sm text-muted-foreground">
-                            <bdi>{voice.base_voice_name}</bdi> • {shown(voice.emotion)}
+                            <bdi>{voiceLabel(voiceNames, voice.base_voice_name)}</bdi> • {shown(voice.emotion)}
                           </p>
                         </div>
                       </div>
@@ -248,11 +248,11 @@ const VoiceStudio = () => {
                     </div>
                     <div>
                       <div className="flex items-center gap-2">
-                        <h3 dir="auto" className="text-lg font-semibold text-foreground">{selectedVoice.name}</h3>
+                        <h3 dir="auto" className="text-lg font-semibold text-foreground">{voiceLabel(voiceNames, selectedVoice.name)}</h3>
                         {selectedVoice.is_default && <Badge>{t.isDefault}</Badge>}
                       </div>
                       <p className="text-sm text-muted-foreground">
-                        <bdi>{selectedVoice.base_voice_name}</bdi> • {shown(selectedVoice.pace)}
+                        <bdi>{voiceLabel(voiceNames, selectedVoice.base_voice_name)}</bdi> • {shown(selectedVoice.pace)}
                       </p>
                     </div>
                   </div>

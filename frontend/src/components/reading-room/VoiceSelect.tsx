@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, Sele
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
 import { BASE_VOICE_NAME, BASE_VOICE_OPTION } from "./hooks/useVoiceChoice";
 import { usePlayback } from "./ReadingRoomContext";
-import { useT } from "@/i18n";
+import { useT, voiceLabel } from "@/i18n";
 
 const CREATE_VOICE = "__create-voice__";
 
@@ -12,7 +12,7 @@ const CREATE_VOICE = "__create-voice__";
 export const VoiceSelect = () => {
   const { voiceSelectValue, setVoiceChoice, isLoadingPersonas, personas } = usePlayback();
   const navigate = useNavigate();
-  const { reader: { room: { voice: t } }, dir } = useT();
+  const { reader: { room: { voice: t } }, dir, voiceNames } = useT();
 
   const onChange = (value: string) => {
     if (value === CREATE_VOICE) navigate("/voices");
@@ -36,7 +36,7 @@ export const VoiceSelect = () => {
         <SelectItem value={BASE_VOICE_OPTION}>{t.base}<span dir="ltr">{BASE_VOICE_NAME}</span>{t.baseEnd}</SelectItem>
         {personas?.map(persona => (
           <SelectItem key={persona.id} value={persona.id}>
-            <span dir="auto">{persona.name}</span>{persona.is_default ? t.isDefault : ""}
+            <span dir="auto">{voiceLabel(voiceNames, persona.name)}</span>{persona.is_default ? t.isDefault : ""}
           </SelectItem>
         ))}
         {!personas?.length && (
