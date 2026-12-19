@@ -105,12 +105,15 @@ class SupabaseService {
   // User management
   async createUserProfile(userId, userData = {}) {
     try {
+      // user_profiles has no email column: the address lives in auth.users. It is still used as
+      // the display name fallback, but never sent as a column.
+      const { email, ...profile } = userData;
       const { data, error } = await this.supabase
         .from('user_profiles')
         .insert({
           id: userId,
-          display_name: userData.display_name || userData.email,
-          ...userData
+          display_name: profile.display_name || email || null,
+          ...profile
         });
 
       if (error) throw error;

@@ -37,8 +37,7 @@ const register = async (req, res) => {
     const userId = data.user.id;
     try {
       await supabaseService.createUserProfile(userId, {
-        display_name: display_name || email.split('@')[0],
-        email: email
+        display_name: display_name || email.split('@')[0]
       });
     } catch (profileError) {
       logger.warn('Failed to create user profile:', profileError);
