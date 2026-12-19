@@ -2,6 +2,16 @@ import { ContentLayout } from "@/components/layouts/ContentLayout";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 import {
   Play,
@@ -31,6 +41,7 @@ const VoiceStudio = () => {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [editingPersona, setEditingPersona] = useState<VoicePersona | null>(null);
   const [selectedVoiceId, setSelectedVoiceId] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const shown = (value: string) => t.values[value] ?? value;
 
   // --- Queries ---
@@ -113,11 +124,14 @@ const VoiceStudio = () => {
     audio.onended = () => setCurrentlyPlaying(null);
   };
 
-  const handleDelete = async (e: MouseEvent, id: string) => {
+  const handleDelete = (e: MouseEvent, id: string) => {
     e.stopPropagation();
-    if (confirm(t.confirmDelete)) {
-      deleteMutation.mutate(id);
-    }
+    setDeletingId(id);
+  };
+
+  const confirmDelete = () => {
+    if (deletingId) deleteMutation.mutate(deletingId);
+    setDeletingId(null);
   };
 
   const handleEdit = (e: MouseEvent, persona: VoicePersona) => {
@@ -323,6 +337,19 @@ const VoiceStudio = () => {
         }}
         initialData={editingPersona}
       />
+
+      <AlertDialog open={deletingId !== null} onOpenChange={(open) => !open && setDeletingId(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{common.delete}</AlertDialogTitle>
+            <AlertDialogDescription>{t.confirmDelete}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{common.cancel}</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmDelete}>{common.delete}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </ContentLayout>
   );
 };
