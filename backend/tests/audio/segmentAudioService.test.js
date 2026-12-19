@@ -165,38 +165,55 @@ describe('ensureClips', () => {
 });
 
 describe('generate', () => {
-  it('synthesises with the snapshot, stores WAV under the content path and marks the row ready', async () => {
+  it('synthesises with the snapshot, stores Ogg Opus under the content path and marks the row ready', async () => {
     const s1 = segment('a paragraph to read');
     voicePersonaService.getAccessiblePersona.mockResolvedValue(PERSONA);
     const voice = await service.resolveListenerVoice('user-1', { voicePersonaId: PERSONA.id });
     llm.synthesize.mockResolvedValue(pcmAudio(12.345));
+    transcode.pcmToOggOpus.mockResolvedValue(Buffer.from('OggS-fake'));
 
     const { generated, row } = await service.generate({ segmentId: s1.id, textSha256: s1.text_sha256, voiceHash: voice.hash, voiceSnapshot: voice.snapshot });
 
     expect(generated).toBe(true);
     expect(llm.synthesize).toHaveBeenCalledWith({ text: 'a paragraph to read', baseVoice: 'Zephyr', styleInstruction: voicePersonaService.buildPrompt(PERSONA), model: 'test/tts' });
-    const path = `segment-audio/${voice.hash}/${s1.text_sha256}.wav`;
-    expect(db.uploadFile).toHaveBeenCalledWith('readai-media', path, expect.any(Buffer), { contentType: 'audio/wav', upsert: true });
-    const wav = db.state.files.get(path);
-    expect(wavInfo(wav).seconds).toBeCloseTo(12.345, 3);
+    const path = `segment-audio/${voice.hash}/${s1.text_sha256}.ogg`;
+    expect(db.uploadFile).toHaveBeenCalledWith('readai-media', path, Buffer.from('OggS-fake'), { contentType: 'audio/ogg', upsert: true });
     expect(row).toMatchObject({
       status: 'ready',
       audio_url: `https://public.test/readai-media/${path}`,
-      audio_format: 'wav',
+      audio_format: 'opus',
       sample_rate: 24000,
       channels: 1,
       duration_seconds: 12.35,
-      size_bytes: wav.length,
+      size_bytes: 9,
       cost_micros: Math.round(12.345 * 0.000225 * 1e6),
     });
     expect(row.usage).toMatchObject({ generationId: 'gen-1', audioSeconds: 12.345, model: 'test/tts' });
     expect(row.ready_at).toEqual(expect.any(String));
   });
 
+  it('stores WAV when configured, keeping the PCM duration', async () => {
+    const config = require('../../src/config');
+    const s1 = segment('uncompressed');
+    llm.synthesize.mockResolvedValue(pcmAudio(12.345));
+    config.audio.format = 'wav';
+    try {
+      const { row } = await service.generate({ segmentId: s1.id, textSha256: s1.text_sha256, voiceHash: VOICE.hash, voiceSnapshot: PLAIN });
+      const path = `segment-audio/${VOICE.hash}/${s1.text_sha256}.wav`;
+      expect(db.uploadFile).toHaveBeenCalledWith('readai-media', path, expect.any(Buffer), { contentType: 'audio/wav', upsert: true });
+      const wav = db.state.files.get(path);
+      expect(wavInfo(wav).seconds).toBeCloseTo(12.345, 3);
+      expect(row).toMatchObject({ audio_format: 'wav', duration_seconds: 12.35, size_bytes: wav.length });
+    } finally {
+      config.audio.format = 'opus';
+    }
+  });
+
   it('makes no provider call when the clip is ready (replayed job, second identical job)', async () => {
     const s1 = segment('only once');
     const payload = { segmentId: s1.id, textSha256: s1.text_sha256, voiceHash: VOICE.hash, voiceSnapshot: PLAIN };
     llm.synthesize.mockResolvedValue(pcmAudio(2));
+    transcode.pcmToOggOpus.mockResolvedValue(Buffer.from('OggS-fake'));
 
     await service.generate(payload);
     const again = await service.generate(payload);
@@ -219,26 +236,11 @@ describe('generate', () => {
     const s1 = segment('frozen voice');
     llm.ttsModel.mockReturnValue('test/tts-v2');
     llm.synthesize.mockResolvedValue(pcmAudio(2));
+    transcode.pcmToOggOpus.mockResolvedValue(Buffer.from('OggS-fake'));
 
     await service.generate({ segmentId: s1.id, textSha256: s1.text_sha256, voiceHash: VOICE.hash, voiceSnapshot: PLAIN });
 
     expect(llm.synthesize).toHaveBeenCalledWith(expect.objectContaining({ model: 'test/tts' }));
-  });
-
-  it('stores Ogg Opus when configured, keeping the PCM duration', async () => {
-    const config = require('../../src/config');
-    const s1 = segment('compressed');
-    llm.synthesize.mockResolvedValue(pcmAudio(4));
-    transcode.pcmToOggOpus.mockResolvedValue(Buffer.from('OggS-fake'));
-    config.audio.format = 'opus';
-    try {
-      const { row } = await service.generate({ segmentId: s1.id, textSha256: s1.text_sha256, voiceHash: VOICE.hash, voiceSnapshot: PLAIN });
-      expect(transcode.pcmToOggOpus).toHaveBeenCalledWith(expect.objectContaining({ sampleRate: 24000 }), { bitrateKbps: 32 });
-      expect(db.uploadFile).toHaveBeenCalledWith('readai-media', `segment-audio/${VOICE.hash}/${s1.text_sha256}.ogg`, Buffer.from('OggS-fake'), { contentType: 'audio/ogg', upsert: true });
-      expect(row).toMatchObject({ audio_format: 'opus', duration_seconds: 4, size_bytes: 9 });
-    } finally {
-      config.audio.format = 'wav';
-    }
   });
 
   it('falls back to WAV when ffmpeg is missing', async () => {

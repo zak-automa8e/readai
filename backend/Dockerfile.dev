@@ -1,8 +1,8 @@
 # Development Dockerfile for backend with hot reload
 FROM node:20-alpine
 
-# Install curl for health checks, CA certs for TLS, and poppler for PDF thumbnailing
-RUN apk add --no-cache curl ca-certificates poppler-utils \
+# Install curl for health checks, CA certs for TLS, poppler for PDF thumbnailing and ffmpeg for Opus clips
+RUN apk add --no-cache curl ca-certificates poppler-utils ffmpeg \
  && update-ca-certificates
 
 # Set working directory

@@ -4,8 +4,8 @@ FROM node:20-alpine
 # Set working directory
 WORKDIR /app
 
-# Install required tools (poppler for PDF thumbnailing, curl for healthcheck)
-RUN apk add --no-cache poppler-utils curl
+# Install required tools (poppler for PDF thumbnailing, ffmpeg for Opus clips, curl for healthcheck)
+RUN apk add --no-cache poppler-utils ffmpeg curl
 
 # Copy package files
 COPY package*.json ./

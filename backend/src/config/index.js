@@ -134,8 +134,9 @@ const config = {
 
   // Segment audio, listening window and daily limit (spec §5.3, O12)
   audio: {
-    // Stored format: 'wav' (default) or 'opus' (Ogg Opus; needs ffmpeg on the host, falls back to wav without it)
-    format: process.env.AUDIO_FORMAT === 'opus' ? 'opus' : 'wav',
+    // Stored format: 'opus' (default, Ogg Opus; needs ffmpeg on the host, falls back to wav without it)
+    // or 'wav'. Opus at 32 kb/s is ~12x smaller than WAV.
+    format: process.env.AUDIO_FORMAT === 'wav' ? 'wav' : 'opus',
     opusBitrateKbps: 32,
     storageBucket: 'readai-media',
     storagePrefix: 'segment-audio',
