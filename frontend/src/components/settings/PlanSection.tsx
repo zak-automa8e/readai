@@ -1,11 +1,12 @@
 import { Check, Headphones } from "lucide-react";
-import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePlan } from "@/hooks/usePlan";
 import { PagesAheadSetting } from "@/components/settings/PagesAheadSetting";
 import { localeOf, useT } from "@/i18n";
 import type { PlanSummary } from "@/types/segments";
+
+const panel = "rounded-lg border border-border bg-card p-[18px]";
 
 /**
  * The listener's plan and today's listening (audio pipeline story 8). Read only: plans are
@@ -27,20 +28,20 @@ export const PlanSection = () => {
   const [leftBefore, leftAfter] = t.left.split("{time}");
 
   return (
-    <section>
-      <div className="mb-6 flex items-center gap-2">
-        <Headphones className="h-5 w-5 text-primary" />
-        <h2 className="text-xl font-semibold text-foreground">{t.title}</h2>
+    <section className="space-y-3">
+      <div className="flex items-center gap-2">
+        <Headphones className="h-5 w-5 text-primary" aria-hidden="true" />
+        <h2 className="font-serif text-xl font-semibold">{t.title}</h2>
       </div>
 
-      <Card className="space-y-6 p-6 shadow-none">
+      <div className={`${panel} space-y-6`}>
         {isLoading ? (
           <div className="space-y-3">
             <Skeleton className="h-5 w-40" />
             <Skeleton className="h-2 w-full" />
           </div>
         ) : isError || !plan ? (
-          <p className="text-sm text-muted-foreground">{t.loadFailed}</p>
+          <p className="text-[12.5px] text-muted-foreground">{t.loadFailed}</p>
         ) : (
           <>
             <div className="space-y-3">
@@ -57,7 +58,7 @@ export const PlanSection = () => {
                 className="h-2"
                 aria-label={t.left.replace("{time}", common.allowance(plan.remainingSeconds))}
               />
-              <p className="text-sm text-muted-foreground">
+              <p className="text-[12.5px] text-muted-foreground">
                 {t.freeRule} {t.renews}{" "}
                 <bdi>{resetTime(plan.resetsAt)}</bdi>.
               </p>
@@ -91,7 +92,7 @@ export const PlanSection = () => {
         <div className="border-t border-border pt-6">
           <PagesAheadSetting />
         </div>
-      </Card>
+      </div>
     </section>
   );
 };

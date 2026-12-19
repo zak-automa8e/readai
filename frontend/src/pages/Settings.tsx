@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useTheme } from "next-themes";
 import { Download } from "lucide-react";
 import { ContentLayout } from "@/components/layouts/ContentLayout";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -12,6 +11,8 @@ import { useT } from "@/i18n";
 import { PlanSection } from "@/components/settings/PlanSection";
 import { DefaultVoiceSetting } from "@/components/settings/DefaultVoiceSetting";
 import { readingService } from "@/services/readingService";
+
+const panel = "rounded-lg border border-border bg-card p-[18px]";
 
 /** Only settings that do something, and each one saves the moment it changes. */
 const Settings = () => {
@@ -37,16 +38,16 @@ const Settings = () => {
       <div className="max-w-4xl space-y-8">
         <PlanSection />
 
-        <section className="space-y-4">
-          <h2 className="text-xl font-semibold text-foreground">{t.listening}</h2>
-          <Card className="shadow-none p-6">
+        <section className="space-y-3">
+          <h2 className="font-serif text-xl font-semibold">{t.listening}</h2>
+          <div className={panel}>
             <DefaultVoiceSetting />
-          </Card>
+          </div>
         </section>
 
-        <section className="space-y-4">
-          <h2 className="text-xl font-semibold text-foreground">{t.appearance}</h2>
-          <Card className="grid grid-cols-1 gap-6 p-6 shadow-none md:grid-cols-2">
+        <section className="space-y-3">
+          <h2 className="font-serif text-xl font-semibold">{t.appearance}</h2>
+          <div className={`${panel} grid grid-cols-1 gap-6 md:grid-cols-2`}>
             <div className="space-y-2">
               <Label htmlFor="theme">{t.theme}</Label>
               <Select dir={dir} value={theme || "system"} onValueChange={setTheme}>
@@ -68,20 +69,20 @@ const Settings = () => {
                 </SelectContent>
               </Select>
             </div>
-          </Card>
+          </div>
         </section>
 
-        <section className="space-y-4">
-          <h2 className="text-xl font-semibold text-foreground">{t.yourData}</h2>
-          <Card className="flex flex-wrap items-center justify-between gap-4 p-6 shadow-none">
+        <section className="space-y-3">
+          <h2 className="font-serif text-xl font-semibold">{t.yourData}</h2>
+          <div className={`${panel} flex flex-wrap items-center justify-between gap-4`}>
             <div>
               <p className="font-medium">{t.readingTime}</p>
-              <p className="text-sm text-muted-foreground">{t.readingTimeBody}</p>
+              <p className="text-[12.5px] text-muted-foreground">{t.readingTimeBody}</p>
             </div>
-            <Button variant="outline" className="gap-2" onClick={exportCsv} disabled={exporting}>
+            <Button variant="outline" className="gap-1.5 font-normal" onClick={exportCsv} disabled={exporting}>
               <Download className="h-4 w-4" /> {exporting ? common.exporting : t.export}
             </Button>
-          </Card>
+          </div>
         </section>
       </div>
     </ContentLayout>
