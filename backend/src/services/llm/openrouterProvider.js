@@ -195,8 +195,7 @@ async function getExtractionBatch(batchId) {
  * caller wraps or transcodes it.
  * @param {{text: string, baseVoice: string, styleInstruction?: string|null}} args
  */
-async function synthesize({ text, baseVoice, styleInstruction = null }) {
-  const model = settings().models.tts;
+async function synthesize({ text, baseVoice, styleInstruction = null, model = settings().models.tts }) {
   const startedAt = Date.now();
   // The style must not go in `input`: the model reads it aloud
   const body = { model, input: text, voice: baseVoice, response_format: 'pcm' };

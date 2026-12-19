@@ -70,6 +70,8 @@ describe('GET /api/books/public', () => {
       ratingAvg: null,
       ratingCount: 0,
       inLibrary: false,
+      narrator_name: null,
+      narratorName: null,
     });
     expect(res.body.pagination).toEqual({ page: 1, limit: 20, hasMore: false });
   });

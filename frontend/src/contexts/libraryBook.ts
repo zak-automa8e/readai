@@ -20,6 +20,7 @@ export function toLibraryBook(userBook: any, userId: string): Book {
     unavailable: userBook.unavailable || null,
     visibility: userBook.books.visibility || 'private',
     category: userBook.books.category || undefined,
+    narrator_name: userBook.books.narrator_name ?? null,
     thumbnail_url: userBook.books.thumbnail_url || undefined,
     total_pages: userBook.books.total_pages || undefined,
     processing_status: userBook.books.processing_status || 'pending',

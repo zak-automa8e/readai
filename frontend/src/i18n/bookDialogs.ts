@@ -44,6 +44,9 @@ export const BOOK_DIALOGS = defineCopy({
     rights: "I have the right to share this book",
     leavesDiscover: "Readers who already added this book keep it. It leaves Discover.",
     saveFailed: "Sharing could not be saved.", makePublic: "Make public", makePrivate: "Make private",
+    shareVoiceLabel: "Book's voice",
+    shareVoiceHelp: "Readers hear the book in this voice by default, and pages you've already listened to play free for them.",
+    shareVoiceOption: "{name} · {time} voiced",
   },
 })({
   add: {
@@ -89,5 +92,8 @@ export const BOOK_DIALOGS = defineCopy({
     rights: "أملك حق مشاركة هذا الكتاب",
     leavesDiscover: "يحتفظ بالكتاب من أضافوه سابقًا من القرّاء، ويُزال من «استكشف».",
     saveFailed: "تعذّر حفظ إعدادات المشاركة.", makePublic: "جعله عامًا", makePrivate: "جعله خاصًا",
+    shareVoiceLabel: "صوت الكتاب",
+    shareVoiceHelp: "يسمع القرّاء الكتاب بهذا الصوت افتراضيًا، وتُشغَّل لهم مجانًا الصفحات التي استمعت إليها.",
+    shareVoiceOption: "{name} · {time} مسجَّلة",
   },
 });

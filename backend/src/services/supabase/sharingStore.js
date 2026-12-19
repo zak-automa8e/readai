@@ -16,6 +16,13 @@ class SharingStore {
       throw error;
     }
   }
+
+  /** Ready clips per voice for a book: [{ voice_hash, voice_snapshot, clips, seconds }]. */
+  async getBookVoiceClips(bookId) {
+    const { data, error } = await this.adminClient.rpc('book_voice_clips', { p_book: bookId });
+    if (error) throw error;
+    return data || [];
+  }
 }
 
 module.exports = SharingStore;

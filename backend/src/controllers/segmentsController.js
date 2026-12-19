@@ -144,7 +144,7 @@ const segmentsController = {
       const voice = await segmentAudioService.resolveListenerVoice(userId, {
         voicePersonaId: optionalString(req.body?.voicePersonaId),
         voicePersona: optionalString(req.body?.voicePersona),
-      });
+      }, book);
       const result = await windowService.listen({
         userId,
         book,
@@ -242,7 +242,7 @@ const segmentsController = {
       const voice = await segmentAudioService.resolveListenerVoice(userId, {
         voicePersonaId: optionalString(req.query.voicePersonaId),
         voicePersona: optionalString(req.query.voicePersona),
-      });
+      }, book);
       const result = await windowService.deliver({ userId, book, segment, voice });
       return res.status(result.status).json({ ...result.body, ...creditPause.noticeFor(result.status === 200 ? [{ status: result.body.status }] : []) });
     } catch (error) {

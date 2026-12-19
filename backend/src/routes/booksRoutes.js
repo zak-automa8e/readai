@@ -38,6 +38,7 @@ router.post('/', authenticateUser, booksController.createBook);
 router.post('/upload', authenticateUser, upload.single('pdf'), booksController.uploadPDF);
 router.post('/:bookId/add-to-library', authenticateUser, booksController.addToLibrary);
 router.put('/:bookId/sharing', authenticateUser, sharingController.setSharing);
+router.get('/:bookId/narrator-options', authenticateUser, sharingController.narratorOptions);
 router.put('/:bookId/rating', authenticateUser, ratingController.setRating);
 router.delete('/:bookId/rating', authenticateUser, ratingController.removeRating);
 router.post('/:bookId/report', authenticateUser, reportController.reportBook);

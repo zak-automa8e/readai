@@ -174,7 +174,7 @@ describe('generate', () => {
     const { generated, row } = await service.generate({ segmentId: s1.id, textSha256: s1.text_sha256, voiceHash: voice.hash, voiceSnapshot: voice.snapshot });
 
     expect(generated).toBe(true);
-    expect(llm.synthesize).toHaveBeenCalledWith({ text: 'a paragraph to read', baseVoice: 'Zephyr', styleInstruction: voicePersonaService.buildPrompt(PERSONA) });
+    expect(llm.synthesize).toHaveBeenCalledWith({ text: 'a paragraph to read', baseVoice: 'Zephyr', styleInstruction: voicePersonaService.buildPrompt(PERSONA), model: 'test/tts' });
     const path = `segment-audio/${voice.hash}/${s1.text_sha256}.wav`;
     expect(db.uploadFile).toHaveBeenCalledWith('readai-media', path, expect.any(Buffer), { contentType: 'audio/wav', upsert: true });
     const wav = db.state.files.get(path);
@@ -212,9 +212,17 @@ describe('generate', () => {
 
     await expect(service.generate({ ...ok, voiceHash: 'f'.repeat(64) })).rejects.toMatchObject({ nonRetriable: true });
     await expect(service.generate({ ...ok, textSha256: sha('other text') })).rejects.toMatchObject({ nonRetriable: true });
-    llm.ttsModel.mockReturnValue('test/tts-v2');
-    await expect(service.generate(ok)).rejects.toMatchObject({ nonRetriable: true, message: expect.stringMatching(/model/) });
     expect(llm.synthesize).not.toHaveBeenCalled();
+  });
+
+  it('generates with the snapshot model even after the configured model changed', async () => {
+    const s1 = segment('frozen voice');
+    llm.ttsModel.mockReturnValue('test/tts-v2');
+    llm.synthesize.mockResolvedValue(pcmAudio(2));
+
+    await service.generate({ segmentId: s1.id, textSha256: s1.text_sha256, voiceHash: VOICE.hash, voiceSnapshot: PLAIN });
+
+    expect(llm.synthesize).toHaveBeenCalledWith(expect.objectContaining({ model: 'test/tts' }));
   });
 
   it('stores Ogg Opus when configured, keeping the PCM duration', async () => {

@@ -132,7 +132,7 @@ class GeminiService {
    * @param {string} [systemInstruction] - Optional system instruction for style control
    * @returns {Promise<Object>} - { data: base64 audio, mimeType, usage }
    */
-  async generateAudio(text, voiceName = 'Sadaltager', systemInstruction = null) {
+  async generateAudio(text, voiceName = 'Sadaltager', systemInstruction = null, model = config.geminiModels.textToAudio) {
     const modelConfig = {
       responseModalities: ['AUDIO'],
       speechConfig: {
@@ -144,7 +144,6 @@ class GeminiService {
       },
     };
 
-    const model = config.geminiModels.textToAudio;
     const contents = [
       {
         parts: [

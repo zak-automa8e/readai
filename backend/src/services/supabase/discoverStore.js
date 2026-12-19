@@ -1,7 +1,7 @@
 const logger = require('../../utils/logger');
 const { searchFilter } = require('../../utils/likeFilter');
 
-const BOOK_COLUMNS = 'id, title, author, description, thumbnail_url, total_pages, category, mode, shared_at, user_id';
+const BOOK_COLUMNS = 'id, title, author, description, thumbnail_url, total_pages, category, mode, shared_at, user_id, narrator_name';
 const ID_CHUNK = 100; // keeps `in (...)` filters inside the URL length limit
 const TOP_CANDIDATES = 2000; // "Top rated" ranks at most this many matching books, newest first
 

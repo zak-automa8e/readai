@@ -32,6 +32,8 @@ export interface Book {
   unavailable?: BookUnavailable | null;
   visibility?: 'private' | 'public';
   category?: BookCategory;
+  /** Display name of the voice the book plays in for readers; null = no book voice. */
+  narrator_name?: string | null;
   coverUrl?: string;
   defaultCover?: string;
   thumbnail_url?: string;
@@ -66,7 +68,7 @@ interface BooksContextType {
   /** Switches Read/Listen for this reader on the server, then in the library and the open book. */
   setBookMode: (id: string, mode: BookMode) => Promise<void>;
   /** Owner only: makes the book public or private on the server, then in the library. Rejects with the server's message. */
-  setBookSharing: (id: string, update: SharingUpdate) => Promise<void>;
+  setBookSharing: (id: string, update: SharingUpdate, narratorName?: string) => Promise<void>;
   refreshLibrary: () => Promise<void>;
 }
 
@@ -458,9 +460,13 @@ export function BooksProvider({ children }: { children: React.ReactNode }) {
     return books.find(book => book.id === id);
   };
 
-  const setBookSharing = async (id: string, update: SharingUpdate): Promise<void> => {
+  const setBookSharing = async (id: string, update: SharingUpdate, narratorName?: string): Promise<void> => {
     const { visibility, category } = await sharingService.setSharing(id, update);
-    const shared = { visibility, category: category ?? undefined };
+    const shared = {
+      visibility,
+      category: category ?? undefined,
+      ...(update.narratorPersonaId && narratorName !== undefined ? { narrator_name: narratorName } : {}),
+    };
     setBooks(prevBooks => prevBooks.map(book => (book.id === id ? { ...book, ...shared } : book)));
     setCurrentBook(prev => (prev?.id === id ? { ...prev, ...shared } : prev));
   };

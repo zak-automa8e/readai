@@ -80,6 +80,7 @@ function createFakeSupabase() {
       Object.assign(state.books.get(id), updates);
       return { ...state.books.get(id) };
     }),
+    getBookVoiceClips: jest.fn(async () => []),
     ensureUserHasBookAccess: jest.fn(async (userId, bookId) => {
       const book = state.books.get(bookId);
       return Boolean(book && (book.user_id === userId || state.userBooks.some((u) => u.user_id === userId && u.book_id === bookId)));

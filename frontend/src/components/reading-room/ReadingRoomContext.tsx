@@ -83,7 +83,7 @@ export const ReadingRoomProvider = ({ children }: { children: ReactNode }) => {
   const roomRef = useRef<HTMLDivElement>(null);
 
   const panes = usePaneLayout();
-  const voice = useVoiceChoice();
+  const voice = useVoiceChoice(currentBook);
 
   // The canvas pane re-measures itself (ResizeObserver), so there is nothing to do on load here.
   const { pdfUrl, numPages, unavailable: pdfUnavailable, onDocumentLoadSuccess, onDocumentLoadError } = usePdfDocument(currentBook, () => {}, onReader);
@@ -153,8 +153,8 @@ export const ReadingRoomProvider = ({ children }: { children: ReactNode }) => {
     pageNumber,
     setPageNumber,
     numPages,
-    activePersonaId: voice.activePersonaId,
-    activePersonaIdRef: voice.activePersonaIdRef,
+    activePersonaId: voice.pagePersonaId,
+    activePersonaIdRef: voice.pagePersonaIdRef,
     isLoadingPersonas: voice.isLoadingPersonas,
     // The page player only checks that a page is on screen; capture renders from pdf.js
     pageRef: onReader ? pageRef : CARRIED_PAGE_REF,

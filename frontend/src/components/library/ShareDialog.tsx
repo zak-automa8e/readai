@@ -10,6 +10,7 @@ import { Loader2 } from "lucide-react";
 import { useBooks, type Book } from "@/contexts/BooksContext";
 import { BOOK_CATEGORIES, type BookCategory } from "@/services/sharingService";
 import { useT } from "@/i18n";
+import { NarratorSelect } from "./NarratorSelect";
 
 interface ShareDialogProps {
   book: Book;
@@ -24,6 +25,7 @@ export function ShareDialog({ book, onClose }: ShareDialogProps) {
   const [isPublic, setIsPublic] = useState(book.visibility === "public");
   const [category, setCategory] = useState<BookCategory | "">(book.category ?? "");
   const [rightsConfirmed, setRightsConfirmed] = useState(false);
+  const [narrator, setNarrator] = useState<{ value: string; name: string } | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,7 +38,15 @@ export function ShareDialog({ book, onClose }: ShareDialogProps) {
     try {
       await setBookSharing(
         book.id,
-        isPublic ? { visibility: "public", category: category as BookCategory, rightsConfirmed } : { visibility: "private" },
+        isPublic
+          ? {
+              visibility: "public",
+              category: category as BookCategory,
+              rightsConfirmed,
+              ...(narrator ? { narratorPersonaId: narrator.value } : {}),
+            }
+          : { visibility: "private" },
+        narrator?.name,
       );
       onClose();
     } catch (err) {
@@ -75,6 +85,13 @@ export function ShareDialog({ book, onClose }: ShareDialogProps) {
                   </SelectContent>
                 </Select>
               </div>
+
+              <NarratorSelect
+                bookId={book.id}
+                value={narrator?.value ?? null}
+                onChange={(value, name) => setNarrator({ value, name })}
+                disabled={saving}
+              />
 
               <div className="flex items-start gap-3">
                 <Checkbox

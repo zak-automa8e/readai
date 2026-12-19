@@ -36,6 +36,9 @@ const toPublicItem = (row, inLibraryIds) => ({
   ratingAvg: row.rating_avg ?? null,
   ratingCount: row.rating_count || 0,
   inLibrary: inLibraryIds.has(row.id),
+  // Name only: the frozen voice itself holds the persona's prompt and is never selected for Discover
+  narrator_name: row.narrator_name ?? null,
+  narratorName: row.narrator_name ?? null,
 });
 
 module.exports = { parseListQuery, toPublicItem };

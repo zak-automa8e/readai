@@ -70,7 +70,7 @@ describe('googleProvider', () => {
 
       const result = await provider.synthesize({ text: 'Hello', baseVoice: 'Zephyr', styleInstruction: 'Warm.' });
 
-      expect(geminiService.generateAudio).toHaveBeenCalledWith('Hello', 'Zephyr', 'Warm.');
+      expect(geminiService.generateAudio).toHaveBeenCalledWith('Hello', 'Zephyr', 'Warm.', expect.any(String));
       expect(result.pcm.equals(pcm)).toBe(true);
       expect(result).toMatchObject({ sampleRate: 24000, channels: 1, bitsPerSample: 16 });
       expect(result.usage).toMatchObject({ provider: 'google', promptTokens: 10, completionTokens: 80 });
@@ -81,7 +81,7 @@ describe('googleProvider', () => {
 
       await provider.synthesize({ text: 'Hello', baseVoice: 'Zephyr' });
 
-      expect(geminiService.generateAudio).toHaveBeenCalledWith('Hello', 'Zephyr', null);
+      expect(geminiService.generateAudio).toHaveBeenCalledWith('Hello', 'Zephyr', null, expect.any(String));
     });
   });
 

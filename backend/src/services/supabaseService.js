@@ -189,6 +189,7 @@ class SupabaseService {
             category,
             deleted_at,
             mode,
+            narrator_name,
             created_at,
             updated_at
           )

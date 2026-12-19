@@ -39,6 +39,8 @@ export const READER = defineCopy({
   voice: {
     label: "Reading voice", placeholder: "Voice", tip: "Reading voice: who reads the book to you",
     base: "Base voice (", baseEnd: ")", isDefault: " (default)", create: "Create a voice…",
+    bookVoice: "Book's voice: {name}", bookVoiceUnnamed: "Book's voice",
+    bookVoiceTip: "Pages already voiced in the book's voice play free. Your own voices make new audio, which uses your daily minutes.",
   },
 })({
   back: "المكتبة",
@@ -74,5 +76,7 @@ export const READER = defineCopy({
   voice: {
     label: "صوت القراءة", placeholder: "الصوت", tip: "صوت القراءة: من يقرأ لك الكتاب",
     base: "الصوت الأساسي (", baseEnd: ")", isDefault: " (الافتراضي)", create: "إنشاء صوت…",
+    bookVoice: "صوت الكتاب: {name}", bookVoiceUnnamed: "صوت الكتاب",
+    bookVoiceTip: "الصفحات المسجَّلة مسبقًا بصوت الكتاب تُشغَّل مجانًا، أما أصواتك فتُنشئ صوتًا جديدًا يُحتسب من دقائقك اليومية.",
   },
 });

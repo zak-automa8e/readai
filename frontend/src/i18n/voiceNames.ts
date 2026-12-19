@@ -8,8 +8,8 @@ export const VOICE_NAMES = defineCopy<Record<string, string>>({
   Enceladus: "Enceladus", Lapetus: "Iapetus", Algieba: "Algieba", Algenib: "Algenib",
   Alnilam: "Alnilam", Schedar: "Schedar", Sadaltager: "Sadaltager",
 })({
-  Enceladus: "إنسيلادوس", Lapetus: "يابيتوس", Algieba: "ألجيبا", Algenib: "ألجنيب",
-  Alnilam: "ألنيلام", Schedar: "شيدار", Sadaltager: "سعد التاجر",
+  Enceladus: "سالم", Lapetus: "هادي", Algieba: "بليغ", Algenib: "أمين",
+  Alnilam: "مهيب", Schedar: "أنيس", Sadaltager: "سعد",
 });
 
 /** A voice id, or a persona named after one, shown in the given language; other names pass through. */

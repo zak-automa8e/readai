@@ -48,13 +48,13 @@ async function extractBlocks({ pngBase64, mimeType = 'image/png', reasoning = 'm
 /**
  * @param {{text: string, baseVoice: string, styleInstruction?: string|null}} args
  */
-async function synthesize({ text, baseVoice, styleInstruction = null }) {
+async function synthesize({ text, baseVoice, styleInstruction = null, model = config.geminiModels.textToAudio }) {
   const startedAt = Date.now();
-  const { data, mimeType, usage } = await geminiService.generateAudio(text, baseVoice, styleInstruction);
+  const { data, mimeType, usage } = await geminiService.generateAudio(text, baseVoice, styleInstruction, model);
   return {
     pcm: Buffer.from(data, 'base64'),
     ...pcmFormatFromMime(mimeType),
-    usage: toUsage(usage, config.geminiModels.textToAudio, startedAt),
+    usage: toUsage(usage, model, startedAt),
   };
 }
 

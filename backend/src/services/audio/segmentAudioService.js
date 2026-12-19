@@ -25,6 +25,7 @@ const creditPause = require('./creditPause');
 
 const ACTIVE_JOB = new Set(['queued', 'running']);
 const MAX_PRIORITY = 499; // window jobs stay below 500, kept free for background work
+const BOOK_NARRATOR = 'book-narrator'; // voicePersonaId that means the book's frozen narrator
 
 const sha256 = (text) => crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 
@@ -60,12 +61,31 @@ function snapshotHash(snapshot) {
 }
 
 /**
+ * The book's frozen narrator voice as { snapshot, hash }, or null when it has none.
+ * @param {Object|null} book
+ */
+function bookNarratorVoice(book) {
+  const frozen = book?.narrator_voice;
+  if (!frozen?.model || !frozen?.base_voice) return null;
+  const snapshot = voiceSnapshot({ model: frozen.model, baseVoice: frozen.base_voice, instructions: frozen.instructions });
+  return { snapshot, hash: snapshotHash(snapshot) };
+}
+
+/**
  * The listener's voice as a snapshot and its hash. A persona the user cannot use falls back to
  * the base voice (pageCacheService.resolveVoice rules, same as the legacy page audio).
+ * 'book-narrator' picks the book's frozen narrator voice (the caller has checked the user can open the
+ * book); a book without one falls through to the rules above.
  * @param {string} userId
  * @param {{voicePersonaId?: string|null, voicePersona?: string|null}} request
+ * @param {Object|null} [book] the book row being listened to
  */
-async function resolveListenerVoice(userId, { voicePersonaId = null, voicePersona = null } = {}) {
+async function resolveListenerVoice(userId, { voicePersonaId = null, voicePersona = null } = {}, book = null) {
+  if (voicePersonaId === BOOK_NARRATOR) {
+    const narrator = bookNarratorVoice(book);
+    if (narrator) return { ...narrator, persona: null };
+    voicePersonaId = null;
+  }
   const { persona, baseVoiceName } = await pageCacheService.resolveVoice(voicePersonaId, voicePersona, userId);
   const snapshot = voiceSnapshot({
     model: llm.ttsModel(),
@@ -231,12 +251,6 @@ async function generate({ segmentId, textSha256, voiceHash, voiceSnapshot }) {
   if (segment.text_sha256 !== textSha256 || sha256(segment.text) !== textSha256) {
     throw nonRetriable(`segment ${segmentId} text does not match ${textSha256}`);
   }
-  // The clip must be made by the model its identity names
-  const model = llm.ttsModel();
-  if (voiceSnapshot.model !== model) {
-    throw nonRetriable(`TTS model is now ${model}, the job asked for ${voiceSnapshot.model}; listen again to re-plan`);
-  }
-
   const startedAt = Date.now();
   let spoken;
   try {
@@ -244,6 +258,8 @@ async function generate({ segmentId, textSha256, voiceHash, voiceSnapshot }) {
       text: segment.text,
       baseVoice: voiceSnapshot.base_voice,
       styleInstruction: voiceSnapshot.instructions,
+      // The model the clip's identity names, even after the configured model changed
+      model: voiceSnapshot.model,
     });
   } catch (error) {
     if (creditPause.isCreditError(error)) creditPause.trip(error);
@@ -305,6 +321,7 @@ module.exports = {
   canonicalJson,
   voiceSnapshot,
   snapshotHash,
+  bookNarratorVoice,
   resolveListenerVoice,
   baseJobKey,
   lookup,

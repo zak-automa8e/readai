@@ -6,6 +6,7 @@ const ThumbnailService = require('../services/thumbnailService');
 const bookModeService = require('../services/bookModeService');
 const bookRemovalService = require('../services/bookRemovalService');
 const pdfAccess = require('../services/pdfAccess');
+const { clientBook } = require('../services/narratorService');
 
 // Read unless Listen was chosen at upload (spec O1)
 const uploadMode = (mode) => (bookModeService.isMode(mode) ? mode : 'read');
@@ -26,6 +27,7 @@ const getUserLibrary = async (req, res) => {
       const isOwner = row.books?.user_id === userId;
       return {
         ...row,
+        books: clientBook(row.books),
         isOwner,
         sharedBy: isOwner ? null : names.get(row.books?.user_id) || null,
         unavailable: row.books ? pdfAccess.unavailableFor(userId, row.books) : null,
@@ -98,7 +100,7 @@ const createBook = async (req, res) => {
 
     res.status(201).json({
       success: true,
-      book,
+      book: clientBook(book),
       userBook
     });
   } catch (error) {
@@ -271,7 +273,7 @@ const uploadPDF = async (req, res) => {
     res.status(201).json({
       success: true,
       message: 'PDF uploaded successfully',
-      book,
+      book: clientBook(book),
       userBook
     });
   } catch (error) {
@@ -339,7 +341,7 @@ const updateBookDetails = async (req, res) => {
 
     // Update book
     const updatedBook = await supabaseService.updateBook(bookId, updates);
-    res.json({ success: true, book: updatedBook });
+    res.json({ success: true, book: clientBook(updatedBook) });
   } catch (error) {
     logger.error('Error updating book details:', error);
     res.status(500).json({ error: 'Failed to update book details' });

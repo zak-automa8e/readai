@@ -2,7 +2,7 @@ import { AudioLines, Plus } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Select, SelectContent, SelectItem, SelectSeparator, SelectTrigger, SelectValue } from "../ui/select";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip";
-import { BASE_VOICE_NAME, BASE_VOICE_OPTION } from "./hooks/useVoiceChoice";
+import { BASE_VOICE_NAME, BASE_VOICE_OPTION, BOOK_NARRATOR_OPTION } from "./hooks/useVoiceChoice";
 import { usePlayback } from "./ReadingRoomContext";
 import { useT, voiceLabel } from "@/i18n";
 
@@ -10,7 +10,7 @@ const CREATE_VOICE = "__create-voice__";
 
 /** Who reads the book: the base voice or one of the reader's voice personas. */
 export const VoiceSelect = () => {
-  const { voiceSelectValue, setVoiceChoice, isLoadingPersonas, personas } = usePlayback();
+  const { voiceSelectValue, setVoiceChoice, isLoadingPersonas, personas, hasNarrator, narratorName } = usePlayback();
   const navigate = useNavigate();
   const { reader: { room: { voice: t } }, dir, voiceNames } = useT();
 
@@ -18,6 +18,8 @@ export const VoiceSelect = () => {
     if (value === CREATE_VOICE) navigate("/voices");
     else setVoiceChoice(value);
   };
+
+  const [bookVoicePre, bookVoicePost = ""] = t.bookVoice.split("{name}");
 
   return (
     <Select dir={dir} value={voiceSelectValue} onValueChange={onChange} disabled={isLoadingPersonas}>
@@ -30,9 +32,16 @@ export const VoiceSelect = () => {
             </span>
           </SelectTrigger>
         </TooltipTrigger>
-        <TooltipContent side="top">{t.tip}</TooltipContent>
+        <TooltipContent side="top">{hasNarrator ? t.bookVoiceTip : t.tip}</TooltipContent>
       </Tooltip>
       <SelectContent>
+        {hasNarrator && (
+          <SelectItem value={BOOK_NARRATOR_OPTION}>
+            {narratorName ? (
+              <>{bookVoicePre}<bdi>{voiceLabel(voiceNames, narratorName)}</bdi>{bookVoicePost}</>
+            ) : t.bookVoiceUnnamed}
+          </SelectItem>
+        )}
         <SelectItem value={BASE_VOICE_OPTION}>{t.base}<span dir="ltr">{BASE_VOICE_NAME}</span>{t.baseEnd}</SelectItem>
         {personas?.map(persona => (
           <SelectItem key={persona.id} value={persona.id}>
