@@ -54,7 +54,7 @@ async function limited<T>(path: string, init: RequestInit = {}): Promise<Limited
 
 /**
  * The listening endpoints of the audio pipeline (spec §4, story 7a). Clip URLs only come from
- * getClip, which counts the clip's pages toward today's limit; everything else is free.
+ * getClip, which counts new clips' seconds toward today's limit; everything else is free.
  */
 export const listeningService = {
   getProcessing: (bookId: string) => request<ProcessingStatus>(`/books/${bookId}/processing`),

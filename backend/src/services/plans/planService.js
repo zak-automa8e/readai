@@ -1,10 +1,10 @@
 const supabaseService = require('../supabaseService');
 
 /**
- * Subscription plans with a daily page limit (spec §3, O12). Reads here never count anything;
- * counting happens only through record_page_listen when audio is handed out.
+ * Subscription plans with a daily allowance of new audio, in minutes (plans.daily_minutes). Reads
+ * here never count anything; counting happens only through record_clip_listen when a clip is handed out.
  *
- * The plan rules mirror record_page_listen: an active subscription that has not ended gives its
+ * The plan rules mirror record_clip_listen: an active subscription that has not ended gives its
  * plan; anything else is the free plan. The day is the UTC date.
  */
 
@@ -26,52 +26,27 @@ function activePlanOf(subscription, now = new Date()) {
 }
 
 /**
- * The user's plan and today's usage.
+ * The user's plan and today's usage in seconds of new audio.
  * @param {string} userId
- * @param {{bookId?: string, voiceHash?: string, now?: Date}} [options] with bookId and voiceHash,
- *   `countedPages` lists the pages of that book already heard in that voice on any day (listening
- *   to them again is free)
- * @returns {Promise<{plan: string, name: string, limit: number, usedToday: number, remainingToday: number, countedPages: Set<number>}>}
+ * @param {{now?: Date}} [options]
+ * @returns {Promise<{plan: string, name: string, limitSeconds: number, usedSeconds: number, remainingSeconds: number}>}
  */
-async function getPlanUsage(userId, { bookId = null, voiceHash = null, now = new Date() } = {}) {
-  const [subscription, usage, heard] = await Promise.all([
+async function getPlanUsage(userId, { now = new Date() } = {}) {
+  const [subscription, usedSeconds] = await Promise.all([
     supabaseService.getSubscription(userId),
-    supabaseService.getDailyPageUsage(userId, todayUtc(now)),
-    bookId && voiceHash ? supabaseService.getHeardPages(userId, bookId, voiceHash) : [],
+    supabaseService.getListenSecondsOn(userId, todayUtc(now)),
   ]);
   const plan = activePlanOf(subscription, now) || await supabaseService.getPlan(FREE_PLAN_ID);
   if (!plan) throw new Error('The free plan row is missing from plans');
 
-  const limit = plan.daily_page_limit;
-  const usedToday = usage.length;
+  const limitSeconds = plan.daily_minutes * 60;
   return {
     plan: plan.id,
     name: plan.name,
-    limit,
-    usedToday,
-    remainingToday: Math.max(limit - usedToday, 0),
-    countedPages: new Set(heard),
+    limitSeconds,
+    usedSeconds,
+    remainingSeconds: Math.max(limitSeconds - usedSeconds, 0),
   };
 }
 
-/**
- * Count pages toward today's limit, in order, stopping at the first page that is not allowed.
- * Pages heard before in this voice (any day) are allowed and not counted again.
- * @param {string} userId
- * @param {string} bookId
- * @param {number[]} pages
- * @param {string} voiceHash
- * @returns {Promise<{allowed: boolean, used: number|null, limit: number|null, plan: string|null, counted: number[]}>}
- */
-async function recordPageListens(userId, bookId, pages, voiceHash) {
-  const counted = [];
-  let last = null;
-  for (const page of pages) {
-    last = await supabaseService.recordPageListen(userId, bookId, page, voiceHash);
-    if (!last.allowed) return { allowed: false, used: last.used, limit: last.limit, plan: last.plan, counted };
-    if (last.counted) counted.push(page);
-  }
-  return { allowed: true, used: last?.used ?? null, limit: last?.limit ?? null, plan: last?.plan ?? null, counted };
-}
-
-module.exports = { FREE_PLAN_ID, todayUtc, nextResetUtc, activePlanOf, getPlanUsage, recordPageListens };
+module.exports = { FREE_PLAN_ID, todayUtc, nextResetUtc, activePlanOf, getPlanUsage };

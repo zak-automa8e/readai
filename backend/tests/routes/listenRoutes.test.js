@@ -53,7 +53,7 @@ describe('POST /api/books/:bookId/listen', () => {
     const res = await request(app).post(`/api/books/${BOOK}/listen`).send({ fromSeq: 1, voicePersonaId: PERSONA.id });
 
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ plan: 'free', limit: 2, usedToday: 0, remainingToday: 2, stopReason: 'window', skippedSeqs: [] });
+    expect(res.body).toMatchObject({ plan: 'free', limitSeconds: 60, usedSeconds: 0, remainingSeconds: 60, stopReason: 'window', skippedSeqs: [] });
     expect(res.body.items).toEqual([
       { segmentId: segId(1), seq: 1, status: 'pending' },
       { segmentId: segId(2), seq: 2, status: 'pending' },
@@ -188,38 +188,38 @@ describe("POST /api/books/:bookId/listen with the listener's pages-ahead setting
 describe('GET /api/segments/:segmentId/audio', () => {
   function makeReady(voiceHash) {
     for (const s of db.state.segments) {
-      db.state.segmentAudio.push({ text_sha256: s.text_sha256, voice_snapshot_sha256: voiceHash, status: 'ready', audio_url: `https://cdn.test/${s.seq}.wav`, audio_format: 'wav', duration_seconds: '29.97' });
+      db.state.segmentAudio.push({ id: `clip-${s.seq}`, requested_by: 'user-1', text_sha256: s.text_sha256, voice_snapshot_sha256: voiceHash, status: 'ready', audio_url: `https://cdn.test/${s.seq}.wav`, audio_format: 'wav', duration_seconds: '40' });
     }
   }
   const plainHash = async () => (await segmentAudio.resolveListenerVoice('user-1', {})).hash;
 
-  it('hands out the URL and counts the page; a third new page is 402 with no URL', async () => {
+  it('hands out the URL and counts the clip; the second clip may run over; the third new clip is 402 with no URL', async () => {
     makeReady(await plainHash());
 
     const one = await request(app).get(`/api/segments/${segId(1)}/audio`);
     expect(one.status).toBe(200);
-    expect(one.body).toMatchObject({ status: 'ready', audioUrl: 'https://cdn.test/1.wav', durationSeconds: 29.97, cached: true, usedToday: 1, limit: 2 });
+    expect(one.body).toMatchObject({ status: 'ready', audioUrl: 'https://cdn.test/1.wav', durationSeconds: 40, cached: true, counted: true, usedSeconds: 40, limitSeconds: 60, remainingSeconds: 20 });
 
-    expect((await request(app).get(`/api/segments/${segId(1)}/audio`)).body.usedToday).toBe(1);
-    expect((await request(app).get(`/api/segments/${segId(2)}/audio`)).body.usedToday).toBe(2);
+    expect((await request(app).get(`/api/segments/${segId(1)}/audio`)).body).toMatchObject({ usedSeconds: 40, counted: false });
+    expect((await request(app).get(`/api/segments/${segId(2)}/audio`)).body).toMatchObject({ usedSeconds: 80, remainingSeconds: 0, counted: true });
 
     const third = await request(app).get(`/api/segments/${segId(3)}/audio`);
     expect(third.status).toBe(402);
-    expect(third.body).toEqual({ error: 'DAILY_LIMIT_REACHED', message: expect.any(String), used: 2, limit: 2, plan: 'free' });
-    expect(db.state.dailyUsage.map((u) => [u.book_id, u.page_number])).toEqual([[BOOK, 1], [BOOK, 2]]);
+    expect(third.body).toEqual({ error: 'DAILY_LIMIT_REACHED', message: expect.any(String), usedSeconds: 80, limitSeconds: 60, remainingSeconds: 0, plan: 'free', resetsAt: expect.stringMatching(/T00:00:00\.000Z$/) });
+    expect(db.state.listenUsage.map((u) => u.segment_audio_id)).toEqual(['clip-1', 'clip-2']);
 
     const plan = await request(app).get('/api/plan');
-    expect(plan.body).toMatchObject({ plan: 'free', name: 'Free', limit: 2, usedToday: 2, remainingToday: 0 });
+    expect(plan.body).toMatchObject({ plan: 'free', name: 'Free', limitSeconds: 60, usedSeconds: 80, remainingSeconds: 0 });
   });
 
   it('looks the clip up in the requested voice', async () => {
     makeReady(await plainHash());
     const res = await request(app).get(`/api/segments/${segId(1)}/audio`).query({ voicePersonaId: PERSONA.id });
     expect(res.body).toMatchObject({ status: 'missing', cached: false });
-    expect(db.state.dailyUsage).toHaveLength(0);
+    expect(db.state.listenUsage).toHaveLength(0);
   });
 
-  it('counts against the listener\'s library copy of the same PDF', async () => {
+  it("a clip another listener requested is free for the listener's library copy of the same PDF", async () => {
     makeReady(await plainHash());
     const COPY = 'b0000000-0000-4000-8000-000000000002';
     db.addBook({ id: COPY, user_id: 'someone-else', content_sha256: 'sha-1', visibility: 'public' });
@@ -228,7 +228,8 @@ describe('GET /api/segments/:segmentId/audio', () => {
     const res = await request(app).get(`/api/segments/${segId(1)}/audio`).set('x-test-user', 'user-2');
 
     expect(res.status).toBe(200);
-    expect(db.state.dailyUsage).toEqual([expect.objectContaining({ user_id: 'user-2', book_id: COPY, page_number: 1 })]);
+    expect(res.body).toMatchObject({ counted: false, usedSeconds: 0 });
+    expect(db.state.listenUsage).toEqual([expect.objectContaining({ user_id: 'user-2', book_id: COPY, charged: false })]);
   });
 
   it('404 for an unknown or malformed id, 403 without a book of that content, 409 in Read mode', async () => {
@@ -242,7 +243,7 @@ describe('GET /api/segments/:segmentId/audio', () => {
     db.state.books.get(BOOK).mode = 'read';
     const read = await request(app).get(`/api/segments/${segId(1)}/audio`);
     expect(read.status).toBe(409);
-    expect(db.state.dailyUsage).toHaveLength(0);
+    expect(db.state.listenUsage).toHaveLength(0);
   });
 });
 
@@ -271,7 +272,7 @@ describe('POST /api/books/:bookId/listen/wait', () => {
       { segmentId: segId(1), seq: 1, status: 'ready', durationSeconds: 29.97 },
       { segmentId: segId(2), seq: 2, status: 'pending' },
     ] });
-    expect(db.recordPageListen).not.toHaveBeenCalled();
+    expect(db.recordClipListen).not.toHaveBeenCalled();
   });
 
   it('holds the request while every clip is pending and answers as soon as one turns ready', async () => {
@@ -311,14 +312,14 @@ describe('GET /api/plan', () => {
   it('reads the plan without counting anything', async () => {
     db.subscribe('user-1', 'basic');
     const res = await request(app).get('/api/plan');
-    expect(res.body).toMatchObject({ plan: 'basic', name: 'Basic', limit: 10, usedToday: 0, remainingToday: 10 });
-    expect(db.recordPageListen).not.toHaveBeenCalled();
+    expect(res.body).toMatchObject({ plan: 'basic', name: 'Basic', limitSeconds: 180, usedSeconds: 0, remainingSeconds: 180 });
+    expect(db.recordClipListen).not.toHaveBeenCalled();
   });
 
   it('lists the plans on offer and when the count resets (next UTC midnight)', async () => {
     const res = await request(app).get('/api/plan');
-    expect(res.body.plans.map((p) => [p.id, p.dailyPageLimit, p.priceCents])).toEqual([
-      ['free', 2, 0], ['basic', 10, 500], ['pro', 50, 1500],
+    expect(res.body.plans.map((p) => [p.id, p.dailyMinutes, p.priceCents])).toEqual([
+      ['free', 1, 0], ['basic', 3, 500], ['pro', 7, 1500],
     ]);
     const reset = new Date(res.body.resetsAt);
     expect(reset.toISOString().slice(11)).toBe('00:00:00.000Z');

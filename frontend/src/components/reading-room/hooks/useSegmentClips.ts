@@ -15,11 +15,11 @@ interface Params {
   noteAnswer: (answer: { audioPause?: AudioPause }) => void;
 }
 
-/** The segment player's clips: wait for one to be ready, fetch its URL (counts its pages), warm the next. */
+/** The segment player's clips: wait for one to be ready, fetch its URL (counts its seconds when new), warm the next. */
 export const useSegmentClips = ({ bookId, personaRef, clipsRef, windowRef, sessionRef, setWindowVersion, setIsPrefetching, noteAnswer }: Params) => {
   const updatePlanUsage = useUpdatePlanUsage();
 
-  /** The URL of a ready clip (counts its pages), from the cache when already fetched. */
+  /** The URL of a ready clip (counts its seconds when new), from the cache when already fetched. */
   const fetchClip = useCallback(async (item: ListenItem): Promise<CachedClip | "limit" | null> => {
     const cached = clipsRef.current.get(item.seq);
     if (cached) return cached;

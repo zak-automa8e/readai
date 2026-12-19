@@ -24,7 +24,7 @@ exports.getPersonas = async (req, res) => {
     }
 };
 
-// GET /api/voice-personas/usage — pages heard per voice
+// GET /api/voice-personas/usage — seconds of new audio heard per voice
 exports.getUsage = async (req, res) => {
     try {
         const usage = await voiceUsageService.getVoiceUsage(req.user.id);

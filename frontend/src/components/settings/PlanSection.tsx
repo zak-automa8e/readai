@@ -13,7 +13,7 @@ import type { PlanSummary } from "@/types/segments";
  */
 export const PlanSection = () => {
   const { data: plan, isLoading, isError } = usePlan();
-  const { lang, settings: { plan: t } } = useT();
+  const { lang, common, settings: { plan: t } } = useT();
 
   const formatPrice = ({ priceCents, currency }: PlanSummary) =>
     priceCents === 0
@@ -21,6 +21,10 @@ export const PlanSection = () => {
       : t.perMonth(new Intl.NumberFormat(localeOf(lang), { style: "currency", currency: currency.toUpperCase(), minimumFractionDigits: 0 }).format(priceCents / 100));
   const resetTime = (resetsAt: string) =>
     new Date(resetsAt).toLocaleTimeString(localeOf(lang) ?? [], { hour: "2-digit", minute: "2-digit" });
+
+  const [planBefore, planRest] = t.planLine.split("{plan}");
+  const [planMid, planAfter] = planRest.split("{minutes}");
+  const [leftBefore, leftAfter] = t.left.split("{time}");
 
   return (
     <section>
@@ -42,21 +46,20 @@ export const PlanSection = () => {
             <div className="space-y-3">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <p className="text-sm text-foreground">
-                  <span className="font-semibold">{t.name(plan.plan, plan.name)}</span>{t.limit(plan.limit)}
+                  {planBefore}<span className="font-semibold">{t.shortName(plan.plan, plan.name)}</span>{planMid}<bdi>{common.allowance(plan.limitSeconds)}</bdi>{planAfter}
                 </p>
-                <p className={`text-sm tabular-nums ${plan.remainingToday === 0 ? "text-destructive" : "text-muted-foreground"}`}>
-                  <bdi>{t.usage(plan.usedToday, plan.limit)}</bdi>{" "}
-                  {t.usedToday}
+                <p className={`text-sm tabular-nums ${plan.remainingSeconds <= 0 ? "text-destructive" : "text-muted-foreground"}`}>
+                  {leftBefore}<bdi>{common.allowance(plan.remainingSeconds)}</bdi>{leftAfter}
                 </p>
               </div>
               <Progress
-                value={plan.limit > 0 ? Math.min((plan.usedToday / plan.limit) * 100, 100) : 100}
+                value={plan.limitSeconds > 0 ? Math.min((plan.usedSeconds / plan.limitSeconds) * 100, 100) : 100}
                 className="h-2"
-                aria-label={t.usageLabel(plan.usedToday, plan.limit)}
+                aria-label={t.left.replace("{time}", common.allowance(plan.remainingSeconds))}
               />
               <p className="text-sm text-muted-foreground">
-                {t.countNote[0]}{" "}
-                <bdi>{resetTime(plan.resetsAt)}</bdi>{t.countNote[1]}
+                {t.freeRule} {t.renews}{" "}
+                <bdi>{resetTime(plan.resetsAt)}</bdi>.
               </p>
             </div>
 
@@ -75,7 +78,7 @@ export const PlanSection = () => {
                       )}
                     </div>
                     <div className="flex items-center gap-6 text-sm tabular-nums text-muted-foreground">
-                      <span>{t.perDay(option.dailyPageLimit)}</span>
+                      <span><bdi>{t.perDay(common.allowance(option.dailyMinutes * 60))}</bdi></span>
                       <span className="w-24 text-end"><bdi>{formatPrice(option)}</bdi></span>
                     </div>
                   </div>

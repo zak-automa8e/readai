@@ -9,14 +9,14 @@ import { usePlaybackHost } from "./playbackHostContext";
 import { readPath } from "./hooks/useBookFromUrl";
 import { VolumeControl } from "./VolumeControl";
 import { VoiceSelect } from "./VoiceSelect";
-import { DailyPagesChip } from "./DailyPagesChip";
+import { ListenTimeChip } from "./ListenTimeChip";
 import { BookProgressBar, formatTime } from "./BookProgressBar";
 import { useT } from "@/i18n";
 
 /**
  * Docked under every page but the reader while the book keeps playing, beside the sidebar, the full
  * width of the page column. Three zones, like a music app's: the book (click to go back to the page
- * now playing), playback with the whole-book seek bar, and voice, daily pages, volume, open and
+ * now playing), playback with the whole-book seek bar, and voice, listening time, volume, open and
  * close (close stops the audio). Phones keep one row: the book, play, next page, close.
  * `floating` pins it to the bottom of the window, for a page without the app layout's dock.
  */
@@ -145,7 +145,7 @@ export const MiniPlayer = ({ floating = false }: { floating?: boolean }) => {
         <div className="flex shrink-0 items-center justify-end gap-1 md:min-w-0">
           {segmentPlayer && (
             <div className="hidden lg:block">
-              <DailyPagesChip limitReached={segmentPlayer.status === "limit"} />
+              <ListenTimeChip limitReached={segmentPlayer.status === "limit"} />
             </div>
           )}
           <div className="hidden md:block">

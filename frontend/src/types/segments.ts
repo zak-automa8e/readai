@@ -70,9 +70,9 @@ export interface ListenItem {
 
 export interface PlanQuota {
   plan: string;
-  limit: number;
-  usedToday: number;
-  remainingToday: number;
+  limitSeconds: number;
+  usedSeconds: number;
+  remainingSeconds: number;
 }
 
 export type StopReason = "window" | "allowance" | "processing" | "end" | "scan_limit" | null;
@@ -99,8 +99,9 @@ export interface ClipWait {
   audioPause?: AudioPause;
 }
 
-/** A ready clip also carries today's count after its pages were counted. */
+/** A ready clip also carries today's usage; `counted` is false for already-voiced audio. */
 export interface Clip extends Partial<PlanQuota> {
+  counted?: boolean;
   audioPause?: AudioPause;
   status: ClipStatus;
   audioUrl?: string;
@@ -111,7 +112,7 @@ export interface Clip extends Partial<PlanQuota> {
 export interface PlanSummary {
   id: string;
   name: string;
-  dailyPageLimit: number;
+  dailyMinutes: number;
   priceCents: number;
   currency: string;
 }
@@ -125,9 +126,10 @@ export interface PlanUsage extends PlanQuota {
 
 /** 402 from /listen or /segments/:id/audio: today's page allowance is used up. */
 export interface DailyLimitReached {
-  error: "DAILY_LIMIT_REACHED";
-  message: string;
-  used: number;
-  limit: number;
+  error?: "DAILY_LIMIT_REACHED";
+  message?: string;
+  usedSeconds: number;
+  limitSeconds: number;
   plan: string;
+  resetsAt?: string;
 }

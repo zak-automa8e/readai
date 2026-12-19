@@ -98,7 +98,8 @@ async function lookup(voiceHash, textHashes) {
 /**
  * Make sure each item has a ready clip or an active tts_segment job, without ever running two jobs
  * for one identity at once:
- *   - a missing row is inserted as pending (ON CONFLICT DO NOTHING: concurrent listeners make one row);
+ *   - a missing row is inserted as pending with requested_by = the listener (ON CONFLICT DO NOTHING:
+ *     concurrent listeners make one row, and the first requester keeps it);
  *   - a failed row goes back to pending (a later listen retries it);
  *   - the first job uses the base key, so concurrent listeners collapse onto one job;
  *   - when every job of the identity has ended without a ready clip (failed, or the row is stuck
@@ -126,6 +127,7 @@ async function ensureClips(items, voice, { bookId, userId = null, extractionId =
     text_sha256: item.segment.text_sha256,
     voice_snapshot_sha256: voice.hash,
     voice_snapshot: voice.snapshot,
+    requested_by: userId,
   })));
   // While audio is paused for credit a failed clip stays failed and no retry round is queued
   const paused = creditPause.isPaused();

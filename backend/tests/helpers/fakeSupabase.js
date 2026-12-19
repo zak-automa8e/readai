@@ -31,14 +31,14 @@ function createFakeSupabase() {
         segmentAudio: [],
         skipOverrides: [],
         plans: new Map([
-          ['free', { id: 'free', name: 'Free', daily_page_limit: 2, price_cents: 0, currency: 'usd' }],
-          ['basic', { id: 'basic', name: 'Basic', daily_page_limit: 10, price_cents: 500, currency: 'usd' }],
-          ['pro', { id: 'pro', name: 'Pro', daily_page_limit: 50, price_cents: 1500, currency: 'usd' }],
+          ['free', { id: 'free', name: 'Free', daily_minutes: 1, price_cents: 0, currency: 'usd' }],
+          ['basic', { id: 'basic', name: 'Basic', daily_minutes: 3, price_cents: 500, currency: 'usd' }],
+          ['pro', { id: 'pro', name: 'Pro', daily_minutes: 7, price_cents: 1500, currency: 'usd' }],
         ]),
         subscriptions: new Map(),
         pagesAhead: new Map(),
-        dailyUsage: [],
-        today: new Date().toISOString().slice(0, 10), // record_page_listen's UTC day
+        listenUsage: [],
+        today: new Date().toISOString().slice(0, 10), // record_clip_listen's UTC day
       });
     },
 
@@ -238,7 +238,7 @@ function createFakeSupabase() {
     getFileUrl: jest.fn((bucket, path) => `https://public.test/${bucket}/${path}`),
 
     // ---- segment audio, listening window, plans (story 5)
-    // Mirrors: segment_audio UNIQUE (text_sha256, voice_snapshot_sha256); record_page_listen's rules
+    // Mirrors: segment_audio UNIQUE (text_sha256, voice_snapshot_sha256); record_clip_listen's rules
     addSegment(row) {
       const segment = { id: nextId('seg'), status: 'final', footnote_markers: [], sentence_offsets: [], ...row };
       state.segments.push(segment);
@@ -311,28 +311,38 @@ function createFakeSupabase() {
     }),
     getPlan: jest.fn(async (id) => (state.plans.has(id) ? { ...state.plans.get(id) } : null)),
     listPlans: jest.fn(async () => [...state.plans.values()].map((plan) => ({ ...plan }))),
-    getDailyPageUsage: jest.fn(async (userId, date) => state.dailyUsage
-      .filter((u) => u.user_id === userId && u.usage_date === date)
-      .map((u) => ({ book_id: u.book_id, page_number: u.page_number }))),
-    listVoicePageUsage: jest.fn(async (userId) => state.dailyUsage
-      .filter((u) => u.user_id === userId && u.voice_hash != null)
-      .map((u) => ({ book_id: u.book_id, page_number: u.page_number, voice_hash: u.voice_hash, first_listened_at: u.first_listened_at || null }))),
-    // Heard in this voice on any day, or a row from before voices were recorded (voice_hash null)
-    getHeardPages: jest.fn(async (userId, bookId, voiceHash) => [...new Set(state.dailyUsage
-      .filter((u) => u.user_id === userId && u.book_id === bookId && (u.voice_hash === voiceHash || u.voice_hash == null))
-      .map((u) => u.page_number))].sort((a, b) => a - b)),
-    recordPageListen: jest.fn(async (userId, bookId, page, voiceHash) => {
+    getListenSecondsOn: jest.fn(async (userId, date) => state.listenUsage
+      .filter((u) => u.user_id === userId && u.usage_date === date && u.charged)
+      .reduce((sum, u) => sum + Number(u.seconds), 0)),
+    listVoiceListenUsage: jest.fn(async (userId) => state.listenUsage
+      .filter((u) => u.user_id === userId)
+      .map((u) => ({
+        segment_audio_id: u.segment_audio_id,
+        book_id: u.book_id,
+        seconds: u.seconds,
+        first_heard_at: u.first_heard_at || null,
+        segment_audio: { voice_snapshot_sha256: state.segmentAudio.find((r) => r.id === u.segment_audio_id)?.voice_snapshot_sha256 },
+      }))),
+    // Mirrors record_clip_listen: only a clip this user requested and has not heard before is charged; others are recorded free
+    recordClipListen: jest.fn(async (userId, clipId, bookId) => {
       const sub = state.subscriptions.get(userId);
       const active = sub && sub.status === 'active' && (!sub.ends_at || Date.parse(sub.ends_at) > Date.now());
       const plan = state.plans.get(active ? sub.plan_id : 'free');
-      const used = state.dailyUsage.filter((u) => u.user_id === userId && u.usage_date === state.today).length;
-      const out = (allowed, counted, n) => ({ allowed, counted, used: n, limit: plan.daily_page_limit, plan: plan.id });
-      const heard = state.dailyUsage.some((u) => u.user_id === userId && u.book_id === bookId && u.page_number === page
-        && (u.voice_hash === voiceHash || u.voice_hash == null));
-      if (heard) return out(true, false, used);
-      if (used >= plan.daily_page_limit) return out(false, false, used);
-      state.dailyUsage.push({ user_id: userId, usage_date: state.today, book_id: bookId, page_number: page, voice_hash: voiceHash });
-      return out(true, true, used + 1);
+      const limitSeconds = plan.daily_minutes * 60;
+      const used = state.listenUsage.filter((u) => u.user_id === userId && u.usage_date === state.today && u.charged).reduce((sum, u) => sum + Number(u.seconds), 0);
+      const out = (allowed, counted, usedSeconds) => ({ allowed, counted, usedSeconds, limitSeconds, plan: plan.id });
+      const clip = state.segmentAudio.find((r) => r.id === clipId);
+      if (state.listenUsage.some((u) => u.user_id === userId && u.segment_audio_id === clipId)) return out(true, false, used);
+      if (!clip) return out(true, false, used);
+      const seconds = Number(clip.duration_seconds || 0);
+      const row = (charged) => state.listenUsage.push({ user_id: userId, segment_audio_id: clipId, book_id: bookId, seconds, charged, usage_date: state.today });
+      if (clip.requested_by !== userId) {
+        row(false);
+        return out(true, false, used);
+      }
+      if (used >= limitSeconds) return out(false, false, used);
+      row(true);
+      return out(true, true, used + seconds);
     }),
     ...require('./fakeTombstones')(state), // last: its findAccessibleBookByContent skips deleted books
   };

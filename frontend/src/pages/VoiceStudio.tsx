@@ -283,7 +283,7 @@ const VoiceStudio = () => {
               </Card>
             </div>
 
-            {/* Pages heard in this voice (daily_page_usage) */}
+            {/* Minutes heard in this voice */}
             <div className="space-y-6">
               <h2 className="font-serif text-xl font-semibold text-foreground">{t.usage}</h2>
               <Card className="shadow-none p-6">
@@ -294,8 +294,8 @@ const VoiceStudio = () => {
                 ) : (
                   <div className="space-y-3">
                     <div className="flex justify-between text-sm">
-                      <span className="text-muted-foreground">{t.pagesListened}</span>
-                      <span className="text-foreground tabular-nums"><bdi>{num(selectedUsage.pages, lang)}</bdi></span>
+                      <span className="text-muted-foreground">{t.minutesListened}</span>
+                      <span className="text-foreground tabular-nums"><bdi>{num(Math.round(selectedUsage.seconds / 60), lang)}</bdi></span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-muted-foreground">{t.books}</span>

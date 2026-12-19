@@ -181,7 +181,7 @@ class ListeningStore {
   async getSubscription(userId) {
     const { data, error } = await this.adminClient
       .from('subscriptions')
-      .select('plan_id, status, ends_at, plans(id, name, daily_page_limit)')
+      .select('plan_id, status, ends_at, plans(id, name, daily_minutes)')
       .eq('user_id', userId)
       .maybeSingle();
     if (error) throw error;
@@ -191,7 +191,7 @@ class ListeningStore {
   async getPlan(planId) {
     const { data, error } = await this.adminClient
       .from('plans')
-      .select('id, name, daily_page_limit')
+      .select('id, name, daily_minutes')
       .eq('id', planId)
       .maybeSingle();
     if (error) throw error;
@@ -202,58 +202,41 @@ class ListeningStore {
   async listPlans() {
     const { data, error } = await this.adminClient
       .from('plans')
-      .select('id, name, daily_page_limit, price_cents, currency')
+      .select('id, name, daily_minutes, price_cents, currency')
       .eq('active', true)
       .order('sort_order', { ascending: true });
     if (error) throw error;
     return data;
   }
 
-  // Pages counted toward the user's limit on one UTC day (every book)
-  async getDailyPageUsage(userId, usageDate) {
-    return this.selectAll(() => this.adminClient
-      .from('daily_page_usage')
-      .select('book_id, page_number')
+  // Seconds charged toward the user's limit on one UTC day
+  async getListenSecondsOn(userId, usageDate) {
+    const rows = await this.selectAll(() => this.adminClient
+      .from('listen_usage')
+      .select('segment_audio_id, seconds')
       .eq('user_id', userId)
       .eq('usage_date', usageDate)
-      .order('first_listened_at', { ascending: true }));
+      .eq('charged', true)
+      .order('segment_audio_id', { ascending: true }));
+    return rows.reduce((sum, row) => sum + Number(row.seconds), 0);
   }
 
-  // Pages of one book this user has heard in this voice on any day, or before voices were recorded
-  // Every page this user has heard, with the voice it was heard in (Voice Studio usage)
-  async listVoicePageUsage(userId) {
+  // Every clip this user heard, charged or free, with its book and the voice it was voiced in (Voice Studio usage)
+  async listVoiceListenUsage(userId) {
     return this.selectAll(() => this.adminClient
-      .from('daily_page_usage')
-      .select('book_id, page_number, voice_hash, first_listened_at')
+      .from('listen_usage')
+      .select('segment_audio_id, book_id, seconds, first_heard_at, segment_audio!inner(voice_snapshot_sha256)')
       .eq('user_id', userId)
-      .not('voice_hash', 'is', null)
-      .order('book_id', { ascending: true })
-      .order('page_number', { ascending: true }));
-  }
-
-  async getHeardPages(userId, bookId, voiceHash) {
-    const rows = await this.selectAll(() => this.adminClient
-      .from('daily_page_usage')
-      .select('page_number')
-      .eq('user_id', userId)
-      .eq('book_id', bookId)
-      .or(`voice_hash.eq.${voiceHash},voice_hash.is.null`)
-      .order('page_number', { ascending: true }));
-    return rows.map((row) => row.page_number);
+      .order('segment_audio_id', { ascending: true }));
   }
 
   /**
-   * Count a page toward today's limit (RPC record_page_listen). A page heard before in this voice,
-   * on any day, is allowed without counting again.
-   * @returns {Promise<{allowed: boolean, counted: boolean, used: number, limit: number, plan: string}>}
+   * Count a clip toward today's limit (RPC record_clip_listen). Only a clip this user requested and
+   * has not heard before is charged; any other clip is allowed free (and recorded uncharged for usage).
+   * @returns {Promise<{allowed: boolean, counted: boolean, usedSeconds: number, limitSeconds: number, plan: string}>}
    */
-  async recordPageListen(userId, bookId, pageNumber, voiceHash) {
-    const { data, error } = await this.adminClient.rpc('record_page_listen', {
-      p_user: userId,
-      p_book: bookId,
-      p_page: pageNumber,
-      p_voice: voiceHash,
-    });
+  async recordClipListen(userId, clipId, bookId) {
+    const { data, error } = await this.adminClient.rpc('record_clip_listen', { p_user: userId, p_clip: clipId, p_book: bookId });
     if (error) throw error;
     return data;
   }

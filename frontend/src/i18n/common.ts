@@ -11,8 +11,8 @@ const ar = {
   books: { zero: "لا كتب", one: "كتاب واحد", two: "كتابان", few: "{n} كتب", many: "{n} كتابًا", other: "{n} كتاب" },
   pages: { zero: "لا صفحات", one: "صفحة واحدة", two: "صفحتان", few: "{n} صفحات", many: "{n} صفحة", other: "{n} صفحة" },
   days: { zero: "{n} يوم", one: "يوم واحد", two: "يومان", few: "{n} أيام", many: "{n} يومًا", other: "{n} يوم" },
-  hours: { one: "ساعة واحدة", two: "ساعتان", few: "{n} ساعات", many: "{n} ساعة", other: "{n} ساعة" },
-  minutes: { zero: "{n} دقيقة", one: "دقيقة واحدة", two: "دقيقتان", few: "{n} دقائق", many: "{n} دقيقة", other: "{n} دقيقة" },
+  hours: { zero: "لا ساعات", one: "ساعة واحدة", two: "ساعتان", few: "{n} ساعات", many: "{n} ساعة", other: "{n} ساعة" },
+  minutes: { zero: "لا دقائق", one: "دقيقة واحدة", two: "دقيقتان", few: "{n} دقائق", many: "{n} دقيقة", other: "{n} دقيقة" },
   agoDays: { two: "منذ يومين", few: "منذ {n} أيام", many: "منذ {n} يومًا", other: "منذ {n} يوم" },
 } satisfies Record<string, PluralForms>;
 
@@ -27,6 +27,14 @@ export const COMMON = defineCopy({
     const minutes = Math.floor(seconds / 60);
     if (minutes < 60) return `${minutes} min`;
     return `${Math.floor(minutes / 60)} h ${String(minutes % 60).padStart(2, "0")} min`;
+  },
+  /** Whole minutes rounded up: "18 min", "1 h", "1 h 5 min". */
+  allowance: (seconds: number) => {
+    const minutes = Math.ceil(seconds / 60);
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    if (h === 0) return `${m} min`;
+    return m === 0 ? `${h} h` : `${h} h ${m} min`;
   },
   today: "Today", yesterday: "Yesterday",
   daysAgo: (n: number) => `${n} days ago`,
@@ -53,6 +61,14 @@ export const COMMON = defineCopy({
   days: (n: number) => count(n, "ar", ar.days),
   duration: (seconds: number) => {
     const minutes = Math.floor(seconds / 60);
+    const h = Math.floor(minutes / 60);
+    const m = minutes % 60;
+    if (h === 0) return count(m, "ar", ar.minutes);
+    const hours = count(h, "ar", ar.hours);
+    return m === 0 ? hours : `${hours} و${count(m, "ar", ar.minutes)}`;
+  },
+  allowance: (seconds: number) => {
+    const minutes = Math.ceil(seconds / 60);
     const h = Math.floor(minutes / 60);
     const m = minutes % 60;
     if (h === 0) return count(m, "ar", ar.minutes);

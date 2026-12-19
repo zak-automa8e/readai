@@ -7,7 +7,8 @@ import {
 } from '@/types/voicePersona';
 
 export interface VoiceUsage {
-    pages: number;
+    seconds: number;
+    clips: number;
     books: number;
     lastHeardAt: string | null;
 }

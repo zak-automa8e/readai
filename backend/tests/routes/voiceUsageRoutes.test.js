@@ -24,9 +24,13 @@ const BRIGHT = { id: 'p-bright', user_id: 'user-1', name: 'Bright', base_voice_n
 const hashOf = (p) => segmentAudio.snapshotHash(segmentAudio.voiceSnapshot({
   model: 'test/tts', baseVoice: p.base_voice_name, instructions: voicePersonaService.buildPrompt(p),
 }));
-const heard = (user, book, page, voiceHash, at) => db.state.dailyUsage.push({
-  user_id: user, usage_date: '2026-12-01', book_id: book, page_number: page, voice_hash: voiceHash, first_listened_at: at,
-});
+let clips = 0;
+// A clip of `seconds` in the voice with `voiceHash`, heard in `book`; free clips are charged = false
+const heard = (user, seconds, voiceHash, at, { book = 'book-a', charged = true } = {}) => {
+  const id = `clip-${++clips}`;
+  db.state.segmentAudio.push({ id, text_sha256: id, voice_snapshot_sha256: voiceHash });
+  db.state.listenUsage.push({ user_id: user, segment_audio_id: id, book_id: book, seconds, charged, usage_date: '2026-12-01', first_heard_at: at });
+};
 
 beforeEach(() => {
   db.reset();
@@ -36,25 +40,24 @@ beforeEach(() => {
 afterEach(() => jest.restoreAllMocks());
 
 describe('GET /api/voice-personas/usage', () => {
-  it('counts pages and books heard in each voice, newest listen last', async () => {
-    heard('user-1', 'book-a', 1, hashOf(CALM), '2026-12-01T10:00:00Z');
-    heard('user-1', 'book-a', 2, hashOf(CALM), '2026-12-03T10:00:00Z');
-    heard('user-1', 'book-b', 1, hashOf(CALM), '2026-12-02T10:00:00Z');
-    heard('user-1', 'book-a', 1, 'hash-of-an-old-version', '2026-11-01T10:00:00Z');
-    heard('user-1', 'book-a', 9, null, '2026-10-01T10:00:00Z');
-    heard('user-2', 'book-c', 1, hashOf(CALM), '2026-12-05T10:00:00Z');
+  it('sums the seconds, clips and distinct books heard in each voice, free and charged clips alike', async () => {
+    heard('user-1', 30, hashOf(CALM), '2026-12-01T10:00:00Z');
+    heard('user-1', 45.5, hashOf(CALM), '2026-12-03T10:00:00Z', { charged: false });
+    heard('user-1', 20, hashOf(CALM), '2026-12-02T10:00:00Z', { book: 'book-b', charged: false });
+    heard('user-1', 99, 'hash-of-an-old-version', '2026-11-01T10:00:00Z');
+    heard('user-2', 60, hashOf(CALM), '2026-12-05T10:00:00Z');
 
     const res = await request(app).get('/api/voice-personas/usage');
 
     expect(res.status).toBe(200);
     expect(res.body.data).toEqual({
-      'p-calm': { pages: 3, books: 2, lastHeardAt: '2026-12-03T10:00:00Z' },
-      'p-bright': { pages: 0, books: 0, lastHeardAt: null },
+      'p-calm': { seconds: 96, clips: 3, books: 2, lastHeardAt: '2026-12-03T10:00:00Z' },
+      'p-bright': { seconds: 0, clips: 0, books: 0, lastHeardAt: null },
     });
   });
 
   it('returns 500 when the usage read fails', async () => {
-    db.listVoicePageUsage.mockRejectedValueOnce(new Error('db down'));
+    db.listVoiceListenUsage.mockRejectedValueOnce(new Error('db down'));
     const res = await request(app).get('/api/voice-personas/usage');
     expect(res.status).toBe(500);
     expect(res.body.error).toBe('VOICE_USAGE_FAILED');

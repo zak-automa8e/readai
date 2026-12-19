@@ -4,9 +4,9 @@ const logger = require('../utils/logger');
 
 const planController = {
   /**
-   * GET /api/plan → { plan, name, limit, usedToday, remainingToday, resetsAt, plans }
+   * GET /api/plan → { plan, name, limitSeconds, usedSeconds, remainingSeconds, resetsAt, plans }
    * Read only: nothing is counted here. `resetsAt` is the next UTC midnight (the day of
-   * record_page_listen); `plans` lists the plans on offer.
+   * record_clip_listen); `plans` lists the plans on offer.
    */
   async getPlan(req, res) {
     try {
@@ -15,18 +15,18 @@ const planController = {
         planService.getPlanUsage(req.user.id, { now }),
         supabaseService.listPlans(),
       ]);
-      const { plan, name, limit, usedToday, remainingToday } = usage;
+      const { plan, name, limitSeconds, usedSeconds, remainingSeconds } = usage;
       return res.json({
         plan,
         name,
-        limit,
-        usedToday,
-        remainingToday,
+        limitSeconds,
+        usedSeconds,
+        remainingSeconds,
         resetsAt: planService.nextResetUtc(now).toISOString(),
         plans: plans.map((row) => ({
           id: row.id,
           name: row.name,
-          dailyPageLimit: row.daily_page_limit,
+          dailyMinutes: row.daily_minutes,
           priceCents: row.price_cents,
           currency: row.currency,
         })),

@@ -6,7 +6,7 @@ const { planWindow } = require('../../src/services/audio/windowService');
 // Listen-ahead story 2: text arrives in runs anywhere in the book, so a window can meet a run's
 // unsettled first paragraph ('head') or a page with no text between two runs.
 const seg = (seq, page, extra = {}) => ({ seq, start_page: page, end_page: page, parts: [{ page, chars: 10 }], char_count: 100, status: 'final', ...extra });
-const options = (hasText) => ({ isSkipped: () => false, countedPages: new Set(), remaining: 50, pagesAhead: 3, hasText });
+const options = (hasText) => ({ isSkipped: () => false, cached: new Set(), remainingSeconds: 5000, pagesAhead: 3, hasText });
 
 describe('planWindow over runs', () => {
   it('waits at a head paragraph like an open one', () => {

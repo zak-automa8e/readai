@@ -8,9 +8,9 @@ const { DEFAULT_SKIPPED_TYPES, FRONT_MATTER_TYPES } = require('../extraction/pag
 
 /**
  * The listening window (spec §5.3, O8, O12, O13): the rest of the current page plus the next
- * `pagesAhead` read pages, never past the pages left in today's allowance. Planning prepares audio (enqueues
- * tts_segment jobs) but never counts a page and never hands out a URL; counting happens when
- * GET /segments/:id/audio delivers a clip.
+ * `pagesAhead` read pages, never past today's allowance of new audio. Clips already in the cache for
+ * the voice cost nothing. Planning prepares audio (enqueues tts_segment jobs) but never counts
+ * seconds and never hands out a URL; counting happens when GET /segments/:id/audio delivers a clip.
  */
 
 const SEGMENT_BATCH = 100;
@@ -28,13 +28,6 @@ function isPageSkipped(page, { pageTypes, readFrontMatter = false, overrides = n
   const type = pageTypes.get(page);
   if (!type || !DEFAULT_SKIPPED_TYPES.has(type)) return false;
   return !(readFrontMatter && FRONT_MATTER_TYPES.has(type));
-}
-
-// The pages a segment touches, ascending: every one counts when its clip is delivered
-function pagesOf(segment) {
-  const pages = (segment.parts || []).map((part) => part.page).filter((n) => Number.isInteger(n));
-  if (!pages.length) pages.push(segment.start_page);
-  return [...new Set(pages)].sort((a, b) => a - b);
 }
 
 function estimateSeconds(segment) {
@@ -64,48 +57,49 @@ function lastWindowPage(page, pagesAhead, isSkipped) {
  *   - an 'open' or 'head' segment ends the walk (its text can still change; never synthesised);
  *   - a page with no text yet between two segments ends the walk (text arrives a few pages at a time);
  *   - a segment whose start page is skipped is passed over (listed in skippedSeqs);
- *   - a segment that needs more pages not yet counted today than the allowance has left ends the walk.
+ *   - a new clip (text_sha256 not in `cached`) is refused once no seconds are left, so the clip that
+ *     takes the allowance below zero is still planned (one clip may run over); cached clips are free.
  * @param {Object[]} segments rows in seq order (seq, start_page, end_page, parts, char_count, status)
- * @param {{isSkipped: (page: number) => boolean, countedPages: Set<number>, remaining: number, pagesAhead: number, hasText?: (page: number) => boolean}} options
- * @returns {{items: {segment: Object, offsetSeconds: number, estimatedSeconds: number, newPages: number[]}[], skippedSeqs: number[], estimatedSeconds: number, newPages: number[], stopReason: 'window'|'allowance'|'processing'|null, waitSeq?: number}}
+ * @param {{isSkipped: (page: number) => boolean, cached: Set<string>, remainingSeconds: number, pagesAhead: number, hasText?: (page: number) => boolean}} options
+ *   cached = text hashes with a ready clip in the listener's voice
+ * @returns {{items: {segment: Object, offsetSeconds: number, estimatedSeconds: number, isNew: boolean}[], skippedSeqs: number[], estimatedSeconds: number, newSeconds: number, stopReason: 'window'|'allowance'|'processing'|null, waitSeq?: number}}
  *   stopReason null = the segments ran out; waitSeq = the open or head segment a 'processing' stop waits for
  */
-function planWindow(segments, { isSkipped, countedPages, remaining, pagesAhead, hasText = () => true }) {
+function planWindow(segments, { isSkipped, cached, remainingSeconds, pagesAhead, hasText = () => true }) {
   const items = [];
   const skippedSeqs = [];
   const planned = new Set();
   let total = 0;
+  let newSeconds = 0;
   let lastPage = null;
   let previous = null;
+  const stop = (stopReason, waitSeq) => ({ items, skippedSeqs, estimatedSeconds: total, newSeconds, stopReason, ...(waitSeq === undefined ? {} : { waitSeq }) });
 
   for (const segment of segments) {
-    if (lastPage !== null && segment.start_page > lastPage) {
-      return { items, skippedSeqs, estimatedSeconds: total, newPages: [...planned], stopReason: 'window' };
-    }
+    if (lastPage !== null && segment.start_page > lastPage) return stop('window');
     if (previous) {
       for (let page = previous.end_page + 1; page < segment.start_page; page++) {
-        if (!hasText(page)) return { items, skippedSeqs, estimatedSeconds: total, newPages: [...planned], stopReason: 'processing' };
+        if (!hasText(page)) return stop('processing');
       }
     }
     previous = segment;
     if (lastPage === null && !isSkipped(segment.start_page)) lastPage = lastWindowPage(segment.start_page, pagesAhead, isSkipped);
-    if (segment.status === 'open' || segment.status === 'head') {
-      return { items, skippedSeqs, estimatedSeconds: total, newPages: [...planned], stopReason: 'processing', waitSeq: segment.seq };
-    }
+    if (segment.status === 'open' || segment.status === 'head') return stop('processing', segment.seq);
     if (isSkipped(segment.start_page)) {
       skippedSeqs.push(segment.seq);
       continue;
     }
-    const newPages = pagesOf(segment).filter((page) => !countedPages.has(page) && !planned.has(page));
-    if (planned.size + newPages.length > remaining) {
-      return { items, skippedSeqs, estimatedSeconds: total, newPages: [...planned], stopReason: 'allowance' };
-    }
-    newPages.forEach((page) => planned.add(page));
+    const isNew = !cached.has(segment.text_sha256) && !planned.has(segment.text_sha256);
+    if (isNew && remainingSeconds - newSeconds <= 0) return stop('allowance');
     const seconds = estimateSeconds(segment);
-    items.push({ segment, offsetSeconds: total, estimatedSeconds: seconds, newPages });
+    if (isNew) {
+      planned.add(segment.text_sha256);
+      newSeconds += seconds;
+    }
+    items.push({ segment, offsetSeconds: total, estimatedSeconds: seconds, isNew });
     total += seconds;
   }
-  return { items, skippedSeqs, estimatedSeconds: total, newPages: [...planned], stopReason: null };
+  return stop(null);
 }
 
 async function skipRules(userId, bookId, extractionId) {
@@ -119,12 +113,15 @@ async function skipRules(userId, bookId, extractionId) {
 
 /**
  * Plan over the stored segments from fromSeq, reading them in batches until the plan stops.
+ * `options.cached` is filled with the ready clips of each batch before it is planned.
  */
-async function planFromStore(extraction, fromSeq, options) {
+async function planFromStore(extraction, fromSeq, options, voiceHash) {
   const segments = [];
   let plan = null;
   for (let next = fromSeq; segments.length < MAX_SCAN;) {
     const batch = await supabaseService.getSegmentsFromSeq(extraction.id, next, SEGMENT_BATCH);
+    const rows = await segmentAudio.lookup(voiceHash, batch.map((s) => s.text_sha256));
+    for (const [hash, row] of rows) if (row.status === 'ready') options.cached.add(hash);
     segments.push(...batch);
     plan = planWindow(segments, options);
     if (plan.stopReason || batch.length < SEGMENT_BATCH) break;
@@ -235,26 +232,31 @@ function toItem(segment, row) {
  */
 async function listen({ userId, book, extraction, fromSeq, voice, pagesAhead }) {
   const [usage, rules, ahead] = await Promise.all([
-    planService.getPlanUsage(userId, { bookId: book.id, voiceHash: voice.hash }),
+    planService.getPlanUsage(userId),
     skipRules(userId, book.id, extraction.id),
     pagesAhead ?? listenerSettings.pagesAheadFor(userId),
   ]);
   const options = {
     isSkipped: (page) => isPageSkipped(page, rules),
-    countedPages: usage.countedPages,
-    remaining: usage.remainingToday,
+    cached: new Set(),
+    remainingSeconds: usage.remainingSeconds,
     pagesAhead: ahead,
     // Page types exist for exactly the pages that have text
     hasText: (page) => rules.pageTypes.has(page),
   };
   const plan = fromSeq === null
-    ? { items: [], skippedSeqs: [], estimatedSeconds: 0, newPages: [], stopReason: extraction.status === 'complete' ? 'end' : 'processing' }
-    : await planFromStore(extraction, fromSeq, options);
-  const quota = { plan: usage.plan, limit: usage.limit, usedToday: usage.usedToday, remainingToday: usage.remainingToday };
+    ? { items: [], skippedSeqs: [], estimatedSeconds: 0, newSeconds: 0, stopReason: extraction.status === 'complete' ? 'end' : 'processing' }
+    : await planFromStore(extraction, fromSeq, options, voice.hash);
+  const quota = {
+    plan: usage.plan,
+    limitSeconds: usage.limitSeconds,
+    usedSeconds: usage.usedSeconds,
+    remainingSeconds: usage.remainingSeconds,
+  };
 
   if (!plan.items.length && plan.stopReason === 'allowance') {
-    // Nothing fits today: report what is already in the cache for the window, prepare nothing
-    const unlimited = planWindow((await supabaseService.getSegmentsFromSeq(extraction.id, fromSeq, SEGMENT_BATCH)), { ...options, remaining: Infinity });
+    // The first clip is new and nothing is left today: report the window's cached clips, prepare nothing
+    const unlimited = planWindow(await supabaseService.getSegmentsFromSeq(extraction.id, fromSeq, SEGMENT_BATCH), { ...options, remainingSeconds: Infinity });
     const rows = await segmentAudio.lookup(voice.hash, unlimited.items.map((i) => i.segment.text_sha256));
     const items = unlimited.items
       .filter((i) => rows.has(i.segment.text_sha256))
@@ -262,15 +264,7 @@ async function listen({ userId, book, extraction, fromSeq, voice, pagesAhead }) 
     return {
       status: 402,
       enqueued: false,
-      body: {
-        error: 'DAILY_LIMIT_REACHED',
-        message: "Today's listening limit is reached. Reading, the text view and chat still work.",
-        used: usage.usedToday,
-        limit: usage.limit,
-        plan: usage.plan,
-        voiceKey: voice.hash,
-        items,
-      },
+      body: { ...limitReached({ ...quota }).body, voiceKey: voice.hash, items },
     };
   }
 
@@ -294,7 +288,7 @@ async function listen({ userId, book, extraction, fromSeq, voice, pagesAhead }) 
     voiceHash: voice.hash,
     items: items.length,
     ready: items.filter((item) => item.status === 'ready').length,
-    newPages: plan.newPages.length,
+    newSeconds: Math.round(plan.newSeconds),
     stopReason: plan.stopReason,
     followup,
   });
@@ -340,23 +334,26 @@ async function waitForClips({ segments, voiceHash, timeoutMs, isAborted = () => 
   }
 }
 
-function limitReached({ used, limit, plan }) {
+function limitReached({ usedSeconds, limitSeconds, plan }) {
   return {
     status: 402,
     body: {
       error: 'DAILY_LIMIT_REACHED',
-      message: "Today's listening limit is reached. Reading, the text view and chat still work.",
-      used,
-      limit,
+      message: "Today's time for new audio is used up. Already-voiced audio still plays; reading, the text view and chat still work.",
+      usedSeconds,
+      limitSeconds,
+      remainingSeconds: Math.max(limitSeconds - usedSeconds, 0),
       plan,
+      resetsAt: planService.nextResetUtc().toISOString(),
     },
   };
 }
 
 /**
  * GET /segments/:id/audio: the only place a clip URL is handed out. Cache only, never generates.
- * A ready clip counts every page of the segment toward today's limit (a page heard before in this
- * voice, on any day, is free); when the pages do not fit, nothing is counted and no URL is returned (402).
+ * record_clip_listen charges the clip's seconds only when this listener requested it and has not
+ * heard it before (one clip may run over); every other ready clip is delivered free, even at zero
+ * minutes left. A new clip with no time left returns 402 and no URL.
  * @param {{userId: string, book: Object, segment: Object, voice: {hash: string}}} args
  * @returns {Promise<{status: 200|402, body: Object}>}
  */
@@ -366,20 +363,11 @@ async function deliver({ userId, book, segment, voice }) {
     return { status: 200, body: { status: row ? row.status : 'missing', cached: false, voiceKey: voice.hash } };
   }
 
-  const pages = pagesOf(segment);
-  const usage = await planService.getPlanUsage(userId, { bookId: book.id, voiceHash: voice.hash });
-  const newPages = pages.filter((page) => !usage.countedPages.has(page));
-  // Checked first so a segment that does not fit counts none of its pages
-  if (newPages.length > usage.remainingToday) {
-    return limitReached({ used: usage.usedToday, limit: usage.limit, plan: usage.plan });
-  }
-  const recorded = await planService.recordPageListens(userId, book.id, pages, voice.hash);
+  const recorded = await supabaseService.recordClipListen(userId, row.id, book.id);
   if (!recorded.allowed) return limitReached(recorded);
 
-  const used = recorded.used ?? usage.usedToday;
-  const limit = recorded.limit ?? usage.limit;
-  if (recorded.counted.length) {
-    logger.info('Pages counted toward the daily limit', { userId, bookId: book.id, pages: recorded.counted, used, limit });
+  if (recorded.counted) {
+    logger.info('Clip counted toward the daily allowance', { userId, bookId: book.id, clipId: row.id, usedSeconds: recorded.usedSeconds, limitSeconds: recorded.limitSeconds });
   }
   return {
     status: 200,
@@ -390,11 +378,11 @@ async function deliver({ userId, book, segment, voice }) {
       format: row.audio_format,
       cached: true,
       voiceKey: voice.hash,
-      plan: recorded.plan ?? usage.plan,
-      limit,
-      usedToday: used,
-      remainingToday: Math.max(limit - used, 0),
-      countedPages: recorded.counted,
+      plan: recorded.plan,
+      limitSeconds: recorded.limitSeconds,
+      usedSeconds: recorded.usedSeconds,
+      remainingSeconds: Math.max(recorded.limitSeconds - recorded.usedSeconds, 0),
+      counted: recorded.counted,
     },
   };
 }
@@ -403,7 +391,6 @@ module.exports = {
   DEFAULT_SKIPPED_TYPES,
   FRONT_MATTER_TYPES,
   isPageSkipped,
-  pagesOf,
   estimateSeconds,
   lastWindowPage,
   planWindow,

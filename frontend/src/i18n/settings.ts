@@ -2,7 +2,8 @@ import { defineCopy } from "./define";
 import { count, num, type PluralForms } from "./format";
 
 const PLAN_NAMES: Record<string, string> = { free: "الخطة المجانية", basic: "الخطة الأساسية", pro: "الخطة الاحترافية" };
-const pagesAr = { zero: "لا صفحات", one: "صفحة واحدة", two: "صفحتان", few: "{n} صفحات", many: "{n} صفحة", other: "{n} صفحة" } satisfies PluralForms;
+const PLAN_SHORT_NAMES: Record<string, string> = { free: "المجانية", basic: "الأساسية", pro: "الاحترافية" };
+const pagesAr ={ zero: "لا صفحات", one: "صفحة واحدة", two: "صفحتان", few: "{n} صفحات", many: "{n} صفحة", other: "{n} صفحة" } satisfies PluralForms;
 
 export const SETTINGS = defineCopy({
   title: "Settings", description: "Changes save as you make them",
@@ -12,17 +13,19 @@ export const SETTINGS = defineCopy({
   plan: {
     title: "Plan and listening", loadFailed: "Your plan could not be loaded. Try again in a moment.",
     name: (_id: string, name: string) => name,
-    /** Follows the plan name. */
-    limit: (limit: number) => ` plan · ${limit} pages of listening a day`,
-    usage: (used: number, limit: number) => `${used} / ${limit}`, usedToday: "used today",
-    usageLabel: (used: number, limit: number) => `${used} of ${limit} pages used today`,
-    countNote: ["A page counts once a day, the first time its audio plays. Listening to it again, reading, the text view and chat never count. Today's count starts over at", "."],
-    current: "Current plan", perDay: (limit: number) => `${limit} pages a day`,
+    /** The plan's name on its own, for the plan line. */
+    shortName: (_id: string, name: string) => name,
+    /** "{plan}" and "{minutes}" are filled by the section so the minutes can be set in their own direction. */
+    planLine: "{plan}: {minutes} of new audio a day",
+    left: "{time} of new audio left today",
+    freeRule: "Audio that's already voiced in your chosen voice is free and never uses your minutes.",
+    renews: "Your minutes renew at",
+    current: "Current plan", perDay: (time: string) => `${time} a day`,
     free: "Free", perMonth: (price: string) => `${price} / month`,
   },
   ahead: {
     label: "Prepare ahead",
-    body: "Text and audio are ready this many pages past where you are listening. More pages means fewer pauses when you skip ahead. Pages only count toward your daily limit when you listen to them.",
+    body: "Text and audio are ready this many pages past where you are listening. More pages means fewer pauses when you skip ahead. New audio only uses your daily minutes when you listen to it.",
     saveFailed: "Your choice could not be saved. Try again in a moment.", loadFailed: "Could not be loaded.",
     option: (pages: number, isDefault: boolean) => `${pages === 1 ? "1 page" : `${pages} pages`}${isDefault ? " (default)" : ""}`,
   },
@@ -39,16 +42,17 @@ export const SETTINGS = defineCopy({
   plan: {
     title: "الخطة والاستماع", loadFailed: "تعذّر تحميل خطتك. أعد المحاولة بعد قليل.",
     name: (id: string, name: string) => PLAN_NAMES[id] ?? `خطة ${name}`,
-    limit: (limit: number) => ` · الاستماع إلى ${count(limit, "ar", { ...pagesAr, two: "صفحتين" })} يوميًا`,
-    usage: (used: number, limit: number) => `${num(used, "ar")} من ${num(limit, "ar")}`, usedToday: "صفحة اليوم",
-    usageLabel: (used: number, limit: number) => `استُخدمت ${num(used, "ar")} من ${num(limit, "ar")} صفحة اليوم`,
-    countNote: ["تُحتسب الصفحة مرة واحدة في اليوم، عند أول تشغيل لصوتها. أما إعادة الاستماع إليها والقراءة وعرض النص والمحادثة فلا تُحتسب أبدًا. يبدأ عدّ اليوم من جديد عند", "."],
-    current: "خطتك الحالية", perDay: (limit: number) => `${count(limit, "ar", pagesAr)} في اليوم`,
+    shortName: (id: string, name: string) => PLAN_SHORT_NAMES[id] ?? name,
+    planLine: "خطة {plan}: {minutes} من الصوت الجديد يوميًا",
+    left: "بقي لك اليوم {time} من الصوت الجديد",
+    freeRule: "المقاطع المسجَّلة مسبقًا بالصوت الذي اخترته مجانية، ولا تُحتسب من دقائقك.",
+    renews: "تتجدّد دقائقك عند",
+    current: "خطتك الحالية", perDay: (time: string) => `${time} يوميًا`,
     free: "مجانًا", perMonth: (price: string) => `${price} شهريًا`,
   },
   ahead: {
     label: "التحضير المسبق",
-    body: "يجهَّز النص والصوت لهذا العدد من الصفحات بعد الصفحة التي تستمع إليها. كلما زاد العدد قلّت فترات الانتظار عند التقدّم في الكتاب. ولا تُحتسب الصفحات من حدّك اليومي إلا عند الاستماع إليها.",
+    body: "يجهَّز النص والصوت لهذا العدد من الصفحات بعد الصفحة التي تستمع إليها. كلما زاد العدد قلّت فترات الانتظار عند التقدّم في الكتاب. ولا يُحتسب الصوت الجديد من دقائقك اليومية إلا عند الاستماع إليه.",
     saveFailed: "تعذّر حفظ اختيارك. أعد المحاولة بعد قليل.", loadFailed: "تعذّر التحميل.",
     option: (pages: number, isDefault: boolean) => `${count(pages, "ar", pagesAr)}${isDefault ? " (الافتراضي)" : ""}`,
   },

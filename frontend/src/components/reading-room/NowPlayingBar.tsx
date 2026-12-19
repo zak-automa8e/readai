@@ -24,7 +24,7 @@ import { ZOOM_MAX, ZOOM_MIN, ZOOM_STEP } from "./hooks/usePageFit";
 import { usePlayControl } from "./usePlayControl";
 import { BookProgressBar, formatTime } from "./BookProgressBar";
 import { VolumeControl } from "./VolumeControl";
-import { DailyPagesChip } from "./DailyPagesChip";
+import { ListenTimeChip } from "./ListenTimeChip";
 import { num, useT } from "@/i18n";
 
 
@@ -266,7 +266,7 @@ export const NowPlayingBar = ({ compact = false }: { compact?: boolean }) => {
             </div>
             {segmentPlayer && (
               <div className="ms-1">
-                <DailyPagesChip limitReached={segmentPlayer.status === "limit"} />
+                <ListenTimeChip limitReached={segmentPlayer.status === "limit"} />
               </div>
             )}
           </div>

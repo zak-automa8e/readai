@@ -225,7 +225,7 @@ export const useSegmentPlayback = ({
         const clip = await fetchClip(settled);
         if (!live()) return;
         if (clip === "limit") {
-          const quota = { used: plan.usedToday, limit: plan.limit, plan: plan.plan };
+          const quota = { usedSeconds: plan.usedSeconds, limitSeconds: plan.limitSeconds, plan: plan.plan };
           return reachLimit({ error: "DAILY_LIMIT_REACHED", message: currentCopy().reader.view.toasts.limitTitle, ...quota });
         }
         if (!clip) {

@@ -6,7 +6,6 @@ const crypto = require('crypto');
 const db = require('../../src/services/supabaseService');
 const window = require('../../src/services/audio/windowService');
 const segmentAudio = require('../../src/services/audio/segmentAudioService');
-const planService = require('../../src/services/plans/planService');
 
 const sha = (text) => crypto.createHash('sha256').update(text, 'utf8').digest('hex');
 const SNAPSHOT = segmentAudio.voiceSnapshot({ model: 'test/tts', baseVoice: 'Sadaltager', instructions: null });
@@ -21,9 +20,6 @@ function seg(seq, pages, chars = 100, extra = {}) {
   const parts = pages.map((page, i) => ({ page, chars: i === pages.length - 1 ? chars - per * (pages.length - 1) : per }));
   return { id: `seg-${seq}`, seq, start_page: pages[0], end_page: pages[pages.length - 1], parts, text, text_sha256: sha(text), char_count: chars, status: 'final', ...extra };
 }
-
-const noSkip = () => false;
-const SECONDS_PER_CHAR = 0.0999;
 
 describe('isPageSkipped (O8)', () => {
   const pageTypes = new Map([
@@ -43,68 +39,6 @@ describe('isPageSkipped (O8)', () => {
   it('a per-page override wins in both directions over the defaults and read_front_matter', () => {
     const overrides = new Map([[1, false], [2, true], [9, true]]);
     expect(skipped({ readFrontMatter: true, overrides })).toEqual([2, 9, 10, 12, 13]);
-  });
-});
-
-describe('planWindow', () => {
-  it('prepares the rest of the current page and the next page; a paragraph cut by the next break is taken whole', () => {
-    // p4: 1, 2, 3 (cut into p5) · p5: 4, 5 (cut into p6) · p6: 6 · p7: 7
-    const segments = [seg(1, [4], 1000), seg(2, [4]), seg(3, [4, 5]), seg(4, [5]), seg(5, [5, 6]), seg(6, [6]), seg(7, [7])];
-    const plan = window.planWindow(segments, { isSkipped: noSkip, countedPages: new Set(), remaining: 50, pagesAhead: 1 });
-
-    expect(plan.items.map((i) => i.segment.seq)).toEqual([1, 2, 3, 4, 5]);
-    expect(plan.newPages).toEqual([4, 5, 6]);
-    expect(plan.stopReason).toBe('window');
-    expect(plan.items[1].offsetSeconds).toBeCloseTo(1000 * SECONDS_PER_CHAR, 6);
-  });
-
-  it('starting inside a paragraph that began on the previous page counts that page as the current one', () => {
-    const segments = [seg(3, [4, 5]), seg(4, [5]), seg(5, [5, 6]), seg(6, [6])];
-    const plan = window.planWindow(segments, { isSkipped: noSkip, countedPages: new Set(), remaining: 50, pagesAhead: 1 });
-
-    expect(plan.items.map((i) => i.segment.seq)).toEqual([3, 4, 5]);
-    expect(plan.stopReason).toBe('window');
-  });
-
-  it('lastWindowPage counts read pages only', () => {
-    expect(window.lastWindowPage(4, 0, noSkip)).toBe(4);
-    expect(window.lastWindowPage(4, 1, noSkip)).toBe(5);
-    expect(window.lastWindowPage(4, 2, noSkip)).toBe(6);
-    expect(window.lastWindowPage(4, 1, (p) => p === 5 || p === 6)).toBe(7);
-  });
-
-  it('an open segment past the window ends it as a full window, not as processing', () => {
-    const segments = [seg(1, [1]), seg(2, [2]), seg(3, [3], 100, { status: 'open' })];
-    const plan = window.planWindow(segments, { isSkipped: noSkip, countedPages: new Set(), remaining: 50, pagesAhead: 1 });
-
-    expect(plan.items.map((i) => i.segment.seq)).toEqual([1, 2]);
-    expect(plan.stopReason).toBe('window');
-  });
-
-  it('never goes past the pages left today; pages already counted today are free', () => {
-    const segments = [seg(1, [3]), seg(2, [3]), seg(3, [4]), seg(4, [5]), seg(5, [6]), seg(6, [7])];
-    const plan = window.planWindow(segments, { isSkipped: noSkip, countedPages: new Set([3, 4]), remaining: 2, pagesAhead: 10 });
-
-    expect(plan.items.map((i) => i.segment.seq)).toEqual([1, 2, 3, 4, 5]);
-    expect(plan.newPages).toEqual([5, 6]);
-    expect(plan.stopReason).toBe('allowance');
-  });
-
-  it('a segment crossing a page break needs every page it touches', () => {
-    const segments = [seg(1, [1]), seg(2, [1, 2])];
-    const plan = window.planWindow(segments, { isSkipped: noSkip, countedPages: new Set(), remaining: 1, pagesAhead: 1 });
-    expect(plan.items.map((i) => i.segment.seq)).toEqual([1]);
-    expect(plan.stopReason).toBe('allowance');
-  });
-
-  it('passes over segments that start on a skipped page and stops at an open segment inside the window', () => {
-    // p2 is skipped, so two pages ahead of p1 reaches p4
-    const segments = [seg(1, [1]), seg(2, [2]), seg(3, [2, 3]), seg(4, [3]), seg(5, [4], 100, { status: 'open' }), seg(6, [5])];
-    const plan = window.planWindow(segments, { isSkipped: (p) => p === 2, countedPages: new Set(), remaining: 10, pagesAhead: 2 });
-
-    expect(plan.items.map((i) => i.segment.seq)).toEqual([1, 4]);
-    expect(plan.skippedSeqs).toEqual([2, 3]);
-    expect(plan.stopReason).toBe('processing');
   });
 });
 
@@ -140,11 +74,12 @@ describe('listen and deliver against the store', () => {
     const result = await listen(1);
 
     expect(result.status).toBe(200);
-    expect(result.body).toMatchObject({ voiceKey: VOICE.hash, stopReason: 'window', plan: 'free', limit: 2, usedToday: 0, remainingToday: 2, skippedSeqs: [1] });
+    expect(result.body).toMatchObject({ voiceKey: VOICE.hash, stopReason: 'window', plan: 'free', limitSeconds: 60, usedSeconds: 0, remainingSeconds: 60, skippedSeqs: [1] });
     expect(result.body.items.map((i) => i.seq)).toEqual([2, 3, 4, 5]); // pages 2 and 3
     expect(result.body.items.every((i) => i.status === 'pending' && !('audioUrl' in i))).toBe(true);
     expect(ttsJobs().map((j) => j.priority)).toEqual([0, 10, 20, 30]);
-    expect(db.state.dailyUsage).toHaveLength(0); // planning never counts
+    expect(db.state.listenUsage).toHaveLength(0); // planning never counts
+    expect(db.state.segmentAudio.map((r) => r.requested_by)).toEqual([USER, USER, USER, USER]);
     expect(result.enqueued).toBe(true);
   });
 
@@ -161,63 +96,6 @@ describe('listen and deliver against the store', () => {
     expect(again.enqueued).toBe(false);
   });
 
-  it('delivery counts each page once per day; replaying adds no row; the third new page is refused with 402', async () => {
-    await listen(1);
-    makeReady();
-
-    const first = await deliver(2);
-    expect(first.status).toBe(200);
-    expect(first.body).toMatchObject({ status: 'ready', audioUrl: expect.stringContaining('https://cdn.test/'), durationSeconds: 9.99, cached: true, usedToday: 1, limit: 2, remainingToday: 1, countedPages: [2] });
-
-    expect((await deliver(3)).body).toMatchObject({ usedToday: 1, countedPages: [] }); // same page
-    expect((await deliver(2)).status).toBe(200); // replay
-    expect(db.state.dailyUsage).toHaveLength(1);
-
-    expect((await deliver(4)).body).toMatchObject({ usedToday: 2, countedPages: [3] });
-
-    // Page 4's clip exists (another listener made it), but page 4 would be the third new page today
-    const s6 = db.state.segments.find((s) => s.seq === 6);
-    db.state.segmentAudio.push({ text_sha256: s6.text_sha256, voice_snapshot_sha256: VOICE.hash, status: 'ready', audio_url: 'https://cdn.test/s6.wav', duration_seconds: 5 });
-    const refused = await deliver(6);
-    expect(refused.status).toBe(402);
-    expect(refused.body).toEqual(expect.objectContaining({ error: 'DAILY_LIMIT_REACHED', used: 2, limit: 2, plan: 'free' }));
-    expect(refused.body.audioUrl).toBeUndefined();
-    expect(db.state.dailyUsage.map((u) => u.page_number)).toEqual([2, 3]);
-  });
-
-  it('at the limit, /listen returns 402 with the cached statuses and prepares nothing', async () => {
-    await listen(1);
-    makeReady();
-    await deliver(2);
-    await deliver(4);
-    const jobs = db.state.jobs.length;
-
-    const replay = await listen(2); // pages 2 and 3 are counted: free to hear again
-    expect(replay.status).toBe(200);
-    expect(replay.body.items.map((i) => i.seq)).toEqual([2, 3, 4, 5]);
-
-    const blocked = await listen(6);
-    expect(blocked.status).toBe(402);
-    expect(blocked.body).toMatchObject({ error: 'DAILY_LIMIT_REACHED', used: 2, limit: 2, plan: 'free', items: [] });
-    expect(db.state.jobs).toHaveLength(jobs);
-    expect(blocked.enqueued).toBe(false);
-  });
-
-  it('a hand-assigned basic plan lifts the limit to 10 at once', async () => {
-    await listen(1);
-    makeReady();
-    await deliver(2);
-    await deliver(4);
-    expect((await listen(6)).status).toBe(402);
-
-    db.subscribe(USER, 'basic');
-
-    const result = await listen(6);
-    expect(result.status).toBe(200);
-    expect(result.body).toMatchObject({ plan: 'basic', limit: 10, usedToday: 2, remainingToday: 8, stopReason: 'window' });
-    expect(result.body.items.map((i) => i.seq)).toEqual([6, 7, 8, 9]); // pages 4 and 5
-  });
-
   it('the last page of the book ends the window; its paragraph cut into page 8 is taken whole', async () => {
     db.subscribe(USER, 'basic');
 
@@ -225,18 +103,6 @@ describe('listen and deliver against the store', () => {
 
     expect(result.body.items.map((i) => i.seq)).toEqual([10, 11, 12, 13]); // 13 = pages 7 → 8
     expect(result.body.stopReason).toBe('end');
-  });
-
-  it('a 402 lists the window clips that are already cached', async () => {
-    db.subscribe(USER, 'free');
-    db.state.dailyUsage.push({ user_id: USER, usage_date: db.state.today, book_id: 'another-book', page_number: 1 }, { user_id: USER, usage_date: db.state.today, book_id: 'another-book', page_number: 2 });
-    const s2 = db.state.segments.find((s) => s.seq === 2);
-    db.state.segmentAudio.push({ text_sha256: s2.text_sha256, voice_snapshot_sha256: VOICE.hash, status: 'ready', audio_url: 'u', duration_seconds: 4 });
-
-    const blocked = await listen(1);
-
-    expect(blocked.status).toBe(402);
-    expect(blocked.body.items).toEqual([{ segmentId: 'seg-2', seq: 2, status: 'ready', durationSeconds: 4 }]);
   });
 
   it('skips by override and read_front_matter per listener', async () => {
@@ -260,19 +126,7 @@ describe('listen and deliver against the store', () => {
 
     expect(pending).toEqual({ status: 200, body: { status: 'pending', cached: false, voiceKey: VOICE.hash } });
     expect(missing.body.status).toBe('missing');
-    expect(db.state.dailyUsage).toHaveLength(0);
-  });
-
-  it('a segment that crosses into a page that does not fit counts none of its pages', async () => {
-    db.state.dailyUsage.push({ user_id: USER, usage_date: db.state.today, book_id: 'another-book', page_number: 1 });
-    const s13 = db.state.segments.find((s) => s.seq === 13); // pages 7 and 8
-    db.state.segmentAudio.push({ text_sha256: s13.text_sha256, voice_snapshot_sha256: VOICE.hash, status: 'ready', audio_url: 'u', duration_seconds: 4 });
-
-    const refused = await deliver(13);
-
-    expect(refused.status).toBe(402);
-    expect(db.recordPageListen).not.toHaveBeenCalled();
-    expect(db.state.dailyUsage).toHaveLength(1);
+    expect(db.state.listenUsage).toHaveLength(0);
   });
 
   describe('listening follow-up (story 6b)', () => {
@@ -312,7 +166,7 @@ describe('listen and deliver against the store', () => {
       seg13().status = 'final';
       expect(await window.runFollowup(job)).toBeNull();
       expect(ttsSeqs()).toEqual([10, 11, 12, 13]);
-      expect(db.state.dailyUsage).toHaveLength(0); // never counts
+      expect(db.state.listenUsage).toHaveLength(0); // never counts
     });
 
     it('stops when extraction is no longer running or the wait runs out, queuing nothing', async () => {
@@ -357,35 +211,5 @@ describe('listen and deliver against the store', () => {
 
       expect(followups()).toHaveLength(0);
     });
-  });
-});
-
-describe('planService', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-    db.reset();
-  });
-
-  it('no subscription, a canceled one or an ended one means the free plan', async () => {
-    expect((await planService.getPlanUsage(USER)).plan).toBe('free');
-    db.subscribe(USER, 'pro', { status: 'canceled' });
-    expect((await planService.getPlanUsage(USER)).plan).toBe('free');
-    db.subscribe(USER, 'pro', { ends_at: '2020-01-01T00:00:00Z' });
-    expect((await planService.getPlanUsage(USER)).plan).toBe('free');
-    db.subscribe(USER, 'pro', { ends_at: '2999-01-01T00:00:00Z' });
-    expect(await planService.getPlanUsage(USER)).toMatchObject({ plan: 'pro', name: 'Pro', limit: 50, usedToday: 0, remainingToday: 50 });
-  });
-
-  it('counts today across every book; heard pages are this book in this voice on any day, plus voiceless old rows', async () => {
-    db.state.dailyUsage.push(
-      { user_id: USER, usage_date: db.state.today, book_id: BOOK, page_number: 4, voice_hash: VOICE.hash },
-      { user_id: USER, usage_date: db.state.today, book_id: 'other', page_number: 4, voice_hash: VOICE.hash },
-      { user_id: USER, usage_date: '2000-01-01', book_id: BOOK, page_number: 5, voice_hash: VOICE.hash },
-      { user_id: USER, usage_date: '2000-01-01', book_id: BOOK, page_number: 6, voice_hash: 'other-voice' },
-      { user_id: USER, usage_date: '2000-01-01', book_id: BOOK, page_number: 7, voice_hash: null },
-    );
-    const usage = await planService.getPlanUsage(USER, { bookId: BOOK, voiceHash: VOICE.hash });
-    expect(usage).toMatchObject({ usedToday: 2, remainingToday: 0 });
-    expect([...usage.countedPages]).toEqual([4, 5, 7]);
   });
 });

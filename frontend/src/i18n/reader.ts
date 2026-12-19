@@ -16,7 +16,7 @@ export const READER = defineCopy({
     group: "Book mode", read: "Read", listen: "Listen",
     readHint: "Read: the PDF page, chat and notes", listenHint: "Listen: read aloud paragraph by paragraph",
     confirmTitle: "Listen to this book?",
-    confirmBody: "The next pages are prepared as you listen; the first ones take a few seconds. Each page you listen to counts toward your daily pages.",
+    confirmBody: "The next pages are prepared as you listen; the first takes a few seconds. New audio uses your daily minutes.",
     switchedTitle: "Switched to Read", switchedBody: "The audio made so far is kept for when you listen again.",
     failedTitle: "Could not switch the mode", failedBody: "Try again in a moment.",
   },
@@ -29,10 +29,11 @@ export const READER = defineCopy({
     page: (page: number) => `Page ${page}`, noPage: "No page",
   },
   daily: {
-    limitLabel: (used: number, limit: number, time: string) => `Daily limit reached: ${used} of ${limit} pages today. Starts over at ${time}.`,
-    usedLabel: (used: number, limit: number) => `${used} of ${limit} pages listened to today`,
-    limitShort: "Daily limit reached ·", today: "pages today",
-    tip: (plan: string, limit: number) => `${plan} plan: ${limit} pages of listening a day. A page counts once a day, the first time its audio plays. Reading never counts. Starts over at `,
+    /** "{time}" is the time left; keep the placeholder so the chip can set it in its own direction. */
+    left: "{time} of new audio left today",
+    limitReached: "Today's time for new audio is used up. It renews at {time}. Already-voiced audio still plays.",
+    freeRule: "Audio that's already voiced in your chosen voice is free and never uses your minutes.",
+    limitShort: "Used up today",
   },
   volume: "Volume", mute: "Mute", unmute: "Unmute",
   voice: {
@@ -51,7 +52,7 @@ export const READER = defineCopy({
     group: "وضع الكتاب", read: "قراءة", listen: "استماع",
     readHint: "القراءة: صفحة PDF والمحادثة والملاحظات", listenHint: "الاستماع: قراءة صوتية فقرةً فقرة",
     confirmTitle: "هل تريد الاستماع إلى هذا الكتاب؟",
-    confirmBody: "تُجهَّز الصفحات التالية أثناء استماعك، وتستغرق الأولى بضع ثوانٍ. وتُحتسب كل صفحة تستمع إليها ضمن صفحاتك اليومية.",
+    confirmBody: "تُجهَّز الصفحات التالية أثناء استماعك، وتستغرق الأولى بضع ثوانٍ. ويُحتسب الصوت الجديد من دقائقك اليومية.",
     switchedTitle: "تم التبديل إلى وضع القراءة", switchedBody: "يبقى الصوت الذي أُنتج حتى الآن لحين عودتك إلى الاستماع.",
     failedTitle: "تعذّر تغيير الوضع", failedBody: "حاول مجددًا بعد قليل.",
   },
@@ -64,10 +65,10 @@ export const READER = defineCopy({
     page: (page: number) => `الصفحة ${n(page)}`, noPage: "بلا صفحة",
   },
   daily: {
-    limitLabel: (used: number, limit: number, time: string) => `بلغت الحد اليومي: ${n(used)} من ${n(limit)} صفحة اليوم. يبدأ العدّ من جديد عند ${time}.`,
-    usedLabel: (used: number, limit: number) => `استمعت إلى ${n(used)} من ${n(limit)} صفحة اليوم`,
-    limitShort: "بلغت الحد اليومي ·", today: "صفحة اليوم",
-    tip: (plan: string, limit: number) => `خطة ${plan}: ${n(limit)} صفحة استماع في اليوم. تُحتسب الصفحة مرة واحدة يوميًا، عند أول تشغيل لصوتها. أما القراءة فلا تُحتسب. يبدأ العدّ من جديد عند `,
+    left: "بقي لك اليوم {time} من الصوت الجديد",
+    limitReached: "انتهى وقت الصوت الجديد لهذا اليوم، ويتجدّد عند {time}. ويبقى الصوت المسجَّل مسبقًا متاحًا.",
+    freeRule: "المقاطع المسجَّلة مسبقًا بالصوت الذي اخترته مجانية، ولا تُحتسب من دقائقك.",
+    limitShort: "انتهت دقائق اليوم",
   },
   volume: "مستوى الصوت", mute: "كتم الصوت", unmute: "إلغاء الكتم",
   voice: {

@@ -5,7 +5,7 @@ import type { PlanQuota, PlanUsage } from "@/types/segments";
 
 export const PLAN_QUERY_KEY = ["plan"] as const;
 
-/** The listener's plan and today's page count (spec story 8). Shared by the room's counter and Settings. */
+/** The listener's plan and today's listening seconds. Shared by the room's counter and Settings. */
 export const usePlan = (enabled = true) =>
   useQuery({
     queryKey: PLAN_QUERY_KEY,
@@ -20,21 +20,22 @@ export const usePlan = (enabled = true) =>
  */
 export const useUpdatePlanUsage = () => {
   const queryClient = useQueryClient();
-  return useCallback((quota: Partial<PlanQuota> & { used?: number }) => {
-    const usedToday = quota.usedToday ?? quota.used;
-    if (typeof usedToday !== "number") return;
+  return useCallback((quota: Partial<PlanQuota> & { resetsAt?: string }) => {
+    const { usedSeconds } = quota;
+    if (typeof usedSeconds !== "number") return;
     const current = queryClient.getQueryData<PlanUsage>(PLAN_QUERY_KEY);
     // Not loaded yet, or the plan changed (assigned by hand): the name and list come from /plan
     if (!current || (quota.plan && quota.plan !== current.plan)) {
       void queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
       return;
     }
-    const limit = quota.limit ?? current.limit;
+    const limitSeconds = quota.limitSeconds ?? current.limitSeconds;
     queryClient.setQueryData<PlanUsage>(PLAN_QUERY_KEY, {
       ...current,
-      limit,
-      usedToday,
-      remainingToday: Math.max(limit - usedToday, 0),
+      limitSeconds,
+      usedSeconds,
+      remainingSeconds: quota.remainingSeconds ?? Math.max(limitSeconds - usedSeconds, 0),
+      resetsAt: quota.resetsAt ?? current.resetsAt,
     });
   }, [queryClient]);
 };
