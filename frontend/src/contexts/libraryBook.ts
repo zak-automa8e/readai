@@ -25,6 +25,7 @@ export function toLibraryBook(userBook: any, userId: string): Book {
     total_pages: userBook.books.total_pages || undefined,
     processing_status: userBook.books.processing_status || 'pending',
     last_read_page: userBook.last_read_page || 0,
+    furthest_page: userBook.furthest_page || 0,
     reading_progress: userBook.reading_progress || 0,
     total_reading_time_minutes: userBook.total_reading_time_minutes || 0,
     last_read_at: userBook.last_read_at || undefined,

@@ -12,11 +12,13 @@ export interface BookProgress {
 }
 
 /**
- * Where the reader is in a book: this browser's saved page first (it is current the moment a page
- * turns), else the server's. A book counts as started once a position was saved past page 1, or ever.
+ * How far the reader got in a book: the furthest page reached, not where they are now, so going
+ * back to re-read or re-listen from an earlier page does not make a finished book look unstarted.
+ * This browser's saved position first (it is current the moment a page turns), else the server's.
  */
 export function bookProgress(book: Book): BookProgress {
-  const page = loadPosition(book.id, book.last_read_page).page;
+  const position = loadPosition(book.id, book.last_read_page);
+  const page = Math.max(position.furthest, book.furthest_page || 0);
   const pages = book.total_pages && book.total_pages > 0 ? book.total_pages : null;
   const percent = pages ? Math.min(100, Math.round((page / pages) * 100)) : null;
   return { page, pages, percent, started: page > 1 || Boolean(book.last_read_at) };

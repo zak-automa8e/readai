@@ -260,6 +260,22 @@ class SupabaseService {
         .single();
 
       if (error) throw error;
+
+      // Progress is the furthest page reached: going back to re-read never lowers it.
+      // Best effort: a database without the furthest_page column still saves the position.
+      const page = Number(progressData.last_read_page);
+      if (Number.isInteger(page) && page > 0 && page > (data.furthest_page || 0)) {
+        const { data: raised, error: raiseError } = await this.supabase
+          .from('user_books')
+          .update({ furthest_page: page })
+          .eq('user_id', userId)
+          .eq('book_id', bookId)
+          .lt('furthest_page', page)
+          .select()
+          .maybeSingle();
+        if (raiseError) logger.warn('Could not raise furthest_page', { bookId, error: raiseError.message });
+        else if (raised) return raised;
+      }
       return data;
     } catch (error) {
       logger.error('Error updating book progress:', error);

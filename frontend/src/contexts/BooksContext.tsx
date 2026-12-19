@@ -40,6 +40,8 @@ export interface Book {
   total_pages?: number;
   processing_status?: 'pending' | 'processing' | 'completed' | 'failed';
   last_read_page?: number;
+  /** The furthest page this reader has reached (user_books.furthest_page). */
+  furthest_page?: number;
   reading_progress?: number;
   total_reading_time_minutes?: number;
   /** When this reader last saved a position in the book (user_books.last_read_at). */

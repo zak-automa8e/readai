@@ -6,25 +6,30 @@
 export interface ReadingPosition {
   page: number;
   seq: number | null;
+  /** The furthest page reached in this browser: progress never goes backwards. */
+  furthest: number;
 }
 
 const key = (bookId: string) => `readai:position:${bookId}`;
 
 export function loadPosition(bookId: string, serverPage?: number): ReadingPosition {
+  const server = serverPage && serverPage > 0 ? serverPage : 0;
   try {
     const stored = JSON.parse(localStorage.getItem(key(bookId)) || "null");
     if (stored && Number.isInteger(stored.page) && stored.page > 0) {
-      return { page: stored.page, seq: Number.isInteger(stored.seq) ? stored.seq : null };
+      const furthest = Math.max(Number.isInteger(stored.furthest) ? stored.furthest : 0, stored.page, server);
+      return { page: stored.page, seq: Number.isInteger(stored.seq) ? stored.seq : null, furthest };
     }
   } catch {
     // Unreadable: fall back to the server's page
   }
-  return { page: serverPage && serverPage > 0 ? serverPage : 1, seq: null };
+  return { page: server || 1, seq: null, furthest: server };
 }
 
-export function storePosition(bookId: string, position: ReadingPosition) {
+export function storePosition(bookId: string, position: { page: number; seq: number | null }) {
   try {
-    localStorage.setItem(key(bookId), JSON.stringify(position));
+    const furthest = Math.max(loadPosition(bookId).furthest, position.page);
+    localStorage.setItem(key(bookId), JSON.stringify({ ...position, furthest }));
   } catch {
     // Storage full or blocked: the server copy of the page still works
   }

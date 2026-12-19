@@ -4,6 +4,8 @@ import type { Segment } from "@/types/segments";
 export interface CachedClip {
   url: string;
   duration: number;
+  /** The element warming this clip's bytes; kept referenced so the download is not dropped. */
+  warm?: HTMLAudioElement;
 }
 
 /** The page the reading is on at `charIndex` of a segment (parts are in reading order). */

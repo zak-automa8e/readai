@@ -177,6 +177,9 @@ export const useSegmentPlayback = ({
     const cached = seq !== null ? clipsRef.current.get(seq) : undefined;
     if (cached && seq !== null) {
       startClip(seq, cached, offsetChars);
+      // Warm the next clip from the window already in hand: the new /listen below takes seconds,
+      // and a short heading ends before it answers (the pause between a heading and its paragraph)
+      if (windowRef.current) void preloadAfter(seq, windowRef.current, session, signal);
       listeningService.listen(bookId, seq, personaRef.current).then((result) => {
         if (!live()) return;
         if (!result.ok) return; // the next fetchClip reports the limit when it is reached

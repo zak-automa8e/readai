@@ -66,6 +66,8 @@ export const useSegmentClips = ({ bookId, personaRef, clipsRef, windowRef, sessi
         const warm = new Audio();
         warm.preload = "auto";
         warm.src = clip.url;
+        warm.load();
+        clip.warm = warm;
       }
     } catch (error) {
       if (!signal.aborted) console.warn("Preload failed", error);
