@@ -41,9 +41,9 @@ const Discover = () => {
         />
 
         {query.isPending ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" aria-busy="true">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-x-4 gap-y-5" aria-busy="true">
             {Array.from({ length: 8 }, (_, i) => (
-              <Skeleton key={i} className="h-80 w-full rounded-lg" />
+              <Skeleton key={i} className="h-[340px] w-full rounded-lg" />
             ))}
           </div>
         ) : query.isError && !query.data ? (
@@ -59,7 +59,7 @@ const Discover = () => {
           </div>
         ) : (
           <section className="space-y-6">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-x-4 gap-y-5">
               {books.map((book) => (
                 <PublicBookCard key={book.id} book={book} inLibrary={inLibrary(book)} onOpen={() => setSelectedId(book.id)} />
               ))}

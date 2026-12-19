@@ -49,7 +49,7 @@ export function PublicBookCard({ book, inLibrary, onOpen }: PublicBookCardProps)
       role="button"
       tabIndex={0}
       aria-label={t.cardLabel(book.title)}
-      className="shadow-none p-4 flex flex-col cursor-pointer transition-colors hover:border-primary/40"
+      className="shadow-none p-3 flex flex-col cursor-pointer transition-colors hover:border-primary/40"
       onClick={onOpen}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -58,24 +58,26 @@ export function PublicBookCard({ book, inLibrary, onOpen }: PublicBookCardProps)
         }
       }}
     >
-      <div className="aspect-[3/4] bg-muted mb-4 rounded-sm overflow-hidden">
+      <div className="aspect-[3/4] bg-muted mb-3 rounded-sm overflow-hidden">
         {book.thumbnailUrl ? (
           <img src={book.thumbnailUrl} alt="" className="w-full h-full object-cover" />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-muted-foreground text-sm">{t.noCover}</div>
         )}
       </div>
-      <h3 dir="auto" className="font-serif font-medium mb-1 line-clamp-2 text-base leading-tight">{book.title}</h3>
-      {book.author && <p dir="auto" className="text-xs text-muted-foreground mb-2 line-clamp-1">{book.author}</p>}
-      <div className="flex items-center justify-between gap-2 mt-auto pt-2">
-        <RatingLine book={book} />
-        <StartMode mode={book.mode} />
+      <h3 dir="auto" className="font-serif font-medium line-clamp-2 text-sm leading-snug">{book.title}</h3>
+      {book.author && <p dir="auto" className="mt-0.5 text-xs text-muted-foreground line-clamp-1">{book.author}</p>}
+      <div className="mt-auto pt-2 space-y-1">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <RatingLine book={book} />
+          <StartMode mode={book.mode} />
+        </div>
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <Badge variant="outline" className="px-1.5 py-0 text-[11px] font-normal">{categoryLabel(book.category, dialogs.share.categories, t.uncategorised)}</Badge>
+          {inLibrary && <span className="text-[11px] text-muted-foreground">{t.inLibrary}</span>}
+        </div>
+        {book.sharedBy && <p className="text-[11px] text-muted-foreground line-clamp-1">{t.sharedBy} <bdi>{book.sharedBy}</bdi></p>}
       </div>
-      <div className="flex items-center justify-between gap-2 pt-2 min-h-6">
-        <Badge variant="outline" className="text-xs">{categoryLabel(book.category, dialogs.share.categories, t.uncategorised)}</Badge>
-        {inLibrary && <span className="text-xs text-muted-foreground">{t.inLibrary}</span>}
-      </div>
-      {book.sharedBy && <p className="text-xs text-muted-foreground pt-2 line-clamp-1">{t.sharedBy} <bdi>{book.sharedBy}</bdi></p>}
     </Card>
   );
 }
