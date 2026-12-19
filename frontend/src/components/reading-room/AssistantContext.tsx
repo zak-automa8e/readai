@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { Book } from "@/contexts/BooksContext";
 import { useBookConversation, type BookConversation } from "./hooks/useBookConversation";
+import { useT } from "@/i18n";
 
 /** A passage the reader selected on the page. */
 export interface Passage {
@@ -33,18 +34,17 @@ const quote = (text: string) =>
     .join("\n");
 
 /** The prompt sent into the book's conversation; it also shows in the Chat tab as the user's message. */
-export const composeExplainPrompt = ({ text, pageNumber }: Passage, action: ExplainAction) => {
+export const composeExplainPrompt = ({ text, pageNumber }: Passage, action: ExplainAction, prompts: ExplainPrompts) => {
   const passage = quote(text);
-  switch (action) {
-    case "summarise":
-      return `Summarise this passage from page ${pageNumber} in a few sentences:\n\n${passage}\n\nReply in the language of the passage.`;
-    case "define":
-      return `Define the key terms and names in this passage from page ${pageNumber}:\n\n${passage}\n\nReply in the language of the passage.`;
-    case "translate":
-      return `Translate this passage from page ${pageNumber} into English if it is in Arabic, or into Arabic otherwise:\n\n${passage}`;
-    default:
-      return `Explain this passage from page ${pageNumber}:\n\n${passage}\n\nReply in the language of the passage.`;
-  }
+  return prompts[action](pageNumber, passage);
+};
+
+/** The four prompt builders, from the interface language's copy. */
+export type ExplainPrompts = {
+  explain: (page: number, passage: string) => string;
+  summarise: (page: number, passage: string) => string;
+  define: (page: number, passage: string) => string;
+  translate: (page: number, passage: string) => string;
 };
 
 interface AssistantValue {
@@ -59,6 +59,7 @@ const AssistantContext = createContext<AssistantValue | undefined>(undefined);
 /** The book's Gemini conversation and the current explain request, shared by every AI pane tab. */
 export const AssistantProvider = ({ book, children }: { book: Book | null; children: ReactNode }) => {
   const conversation = useBookConversation(book);
+  const { reader: { assistant: { explain: copy } } } = useT();
   const [explainRequest, setExplainRequest] = useState<ExplainRequest | null>(null);
   const nextId = useRef(1);
 
@@ -77,7 +78,7 @@ export const AssistantProvider = ({ book, children }: { book: Book | null; child
     if (pendingId === null || !isReady || !explainRequest) return;
     const { passage, action } = explainRequest;
     setExplainRequest(current => (current?.id === pendingId ? { ...current, status: "sending" } : current));
-    send(composeExplainPrompt(passage, action)).then(reply => {
+    send(composeExplainPrompt(passage, action, copy.prompts)).then(reply => {
       setExplainRequest(current =>
         current?.id === pendingId
           ? { ...current, status: reply ? "done" : "error", reply: reply?.content ?? null }

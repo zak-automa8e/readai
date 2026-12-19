@@ -13,6 +13,13 @@ export const READER_ASSISTANT = defineCopy({
     page: (page: number) => `Page ${page}`,
     group: "Ask about this passage",
     actions: { explain: "Explain", summarise: "Summarise", define: "Define", translate: "Translate" },
+    /** The prompt sent into the book's conversation; it also shows in Chat as the reader's message. */
+    prompts: {
+      explain: (page: number, passage: string) => `Explain this passage from page ${page}:\n\n${passage}\n\nReply in English.`,
+      summarise: (page: number, passage: string) => `Summarise this passage from page ${page} in a few sentences:\n\n${passage}\n\nReply in English.`,
+      define: (page: number, passage: string) => `Define the key terms and names in this passage from page ${page}:\n\n${passage}\n\nReply in English.`,
+      translate: (page: number, passage: string) => `Translate this passage from page ${page} into English if it is in Arabic, or into Arabic otherwise:\n\n${passage}`,
+    },
     uploadFailed: "The book could not be prepared for chat: ",
     preparing: "Preparing the book for chat...", thinking: "Thinking...",
     noAnswer: "No answer this time. Try again, or ask in Chat.",
@@ -64,6 +71,12 @@ export const READER_ASSISTANT = defineCopy({
     page: (page: number) => `الصفحة ${n(page)}`,
     group: "اسأل عن هذا المقطع",
     actions: { explain: "شرح", summarise: "تلخيص", define: "تعريف", translate: "ترجمة" },
+    prompts: {
+      explain: (page: number, passage: string) => `اشرح هذا المقطع من الصفحة ${n(page)}:\n\n${passage}\n\nأجب بالعربية.`,
+      summarise: (page: number, passage: string) => `لخّص هذا المقطع من الصفحة ${n(page)} في بضع جمل:\n\n${passage}\n\nأجب بالعربية.`,
+      define: (page: number, passage: string) => `عرّف المصطلحات والأسماء المهمة في هذا المقطع من الصفحة ${n(page)}:\n\n${passage}\n\nأجب بالعربية.`,
+      translate: (page: number, passage: string) => `ترجم هذا المقطع من الصفحة ${n(page)} إلى الإنجليزية إن كان بالعربية، وإلى العربية إن كان بغيرها:\n\n${passage}`,
+    },
     uploadFailed: "تعذّر تجهيز الكتاب للمحادثة: ",
     preparing: "جارٍ تجهيز الكتاب للمحادثة...", thinking: "جارٍ التفكير...",
     noAnswer: "لم تصل إجابة هذه المرة. حاول مجددًا أو اسأل في المحادثة.",
