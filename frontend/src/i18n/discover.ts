@@ -9,7 +9,8 @@ const starForms = {
 export const DISCOVER = defineCopy({
   title: "Discover", description: "Books other readers have shared",
   searchPlaceholder: "Search by title, author or description", searchLabel: "Search shared books",
-  sortLabel: "Sort books", newest: "Newest", top: "Top rated", all: "All",
+  clearSearch: "Clear search",
+  sortLabel: "Sort books", sorts: { newest: "Newest", top: "Top rated" }, all: "All",
   loadFailed: "Shared books could not be loaded.", tryAgain: "Try again",
   noMatch: "No shared books match your search.", noneShared: "No books have been shared yet.",
   shareHint: "Share one of yours from the Library.", loadMore: "Load more",
@@ -34,7 +35,8 @@ export const DISCOVER = defineCopy({
 })({
   title: "استكشف", description: "كتب شاركها قرّاء آخرون",
   searchPlaceholder: "ابحث بالعنوان أو المؤلف أو الوصف", searchLabel: "ابحث في الكتب المشاركة",
-  sortLabel: "ترتيب الكتب", newest: "الأحدث", top: "الأعلى تقييمًا", all: "الكل",
+  clearSearch: "مسح البحث",
+  sortLabel: "ترتيب الكتب", sorts: { newest: "الأحدث", top: "الأعلى تقييمًا" }, all: "الكل",
   loadFailed: "تعذّر تحميل الكتب المشاركة.", tryAgain: "أعد المحاولة",
   noMatch: "لا توجد كتب مشاركة تطابق بحثك.", noneShared: "لم يُشارَك أي كتاب بعد.",
   shareHint: "شارك أحد كتبك من المكتبة.", loadMore: "عرض المزيد",
