@@ -135,69 +135,6 @@ const apiService = {
     }
   },
   /**
-   * Convert an image to text using AI
-   * @param {string} imageBase64 - Base64 encoded image data
-   * @returns {Promise<Object>} - Extracted text in JSON format
-   */
-  async imageToText(imageBase64) {
-    try {
-      const response = await fetch(`${API_BASE_URL}/image-to-text`, {
-        method: 'POST',
-        mode: 'cors',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          ...getAuthHeaders()
-        },
-        body: JSON.stringify({ image: imageBase64 }),
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to extract text from image");
-      }
-
-      return await response.json();
-    } catch (error) {
-      // Surface error to caller
-      throw error;
-    }
-  },
-
-  /**
-   * Convert text to audio using AI
-   * @param {string} text - Text to convert to audio
-   * @returns {Promise<Blob>} - Audio blob
-   */
-  async textToAudio(text) {
-    try {
-      const response = await fetch(`${API_BASE_URL}/text-to-audio`, {
-        method: 'POST',
-        mode: 'cors',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'audio/wav',
-          ...getAuthHeaders()
-        },
-        body: JSON.stringify({ text }),
-      });
-
-      if (response.status === 429) {
-        throw new Error("RATE_LIMIT_EXCEEDED");
-      }
-
-      if (!response.ok) {
-        throw new Error(`Failed to generate audio: ${response.statusText}`);
-      }
-
-      return await response.blob();
-    } catch (error) {
-      // Surface error to caller
-      throw error;
-    }
-  },
-
-  /**
    * Get user's book library from backend
    * @returns {Promise<Object>} - User's books
    */
@@ -323,8 +260,7 @@ const apiService = {
    */
   async checkHealth() {
     try {
-      const baseUrl = API_BASE_URL.replace('/api', '');
-      const response = await fetch(`${baseUrl}/health`, {
+      const response = await fetch(`${API_BASE_URL}/health`, {
         method: 'GET',
         mode: 'cors',
         headers: {

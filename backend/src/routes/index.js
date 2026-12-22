@@ -1,7 +1,5 @@
 const express = require('express');
 const cors = require('cors');
-const imageRoutes = require('./imageRoutes');
-const audioRoutes = require('./audioRoutes');
 const booksRoutes = require('./booksRoutes');
 const authRoutes = require('./authRoutes');
 const pageRoutes = require('./pageRoutes');
@@ -31,8 +29,6 @@ router.get('/health', (req, res) => {
 
 // Mount feature routes
 router.use('/auth', authRoutes);
-router.use('/', imageRoutes);
-router.use('/', audioRoutes);
 router.use('/books', processingRoutes);
 router.use('/books', segmentsRoutes);
 router.use('/books', booksRoutes);
