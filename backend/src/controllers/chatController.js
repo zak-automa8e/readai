@@ -2,6 +2,7 @@ const supabaseService = require('../services/supabaseService');
 const geminiDocumentService = require('../services/geminiDocumentService');
 const conversationService = require('../services/conversationService');
 const pdfAccess = require('../services/pdfAccess');
+const planService = require('../services/plans/planService');
 const logger = require('../utils/logger');
 const config = require('../config');
 
@@ -189,13 +190,22 @@ const sendMessage = async (req, res, next) => {
     // Get system instruction
     const systemInstruction = geminiDocumentService.getDocumentChatSystemInstruction();
 
+    // Count the question first, so parallel requests cannot pass the daily cap
+    const questionId = await planService.reserveChatQuestion(userId);
+
     // Generate response using file URI (with implicit caching)
-    const response = await geminiDocumentService.generateWithFile(
-      conversation.gemini_file_uri,
-      message,
-      trimmedHistory,
-      systemInstruction
-    );
+    let response;
+    try {
+      response = await geminiDocumentService.generateWithFile(
+        conversation.gemini_file_uri,
+        message,
+        trimmedHistory,
+        systemInstruction
+      );
+    } catch (error) {
+      await planService.releaseChatQuestion(questionId);
+      throw error;
+    }
 
     // Store user message
     await supabaseService.createMessage({
@@ -225,7 +235,11 @@ const sendMessage = async (req, res, next) => {
 
   } catch (error) {
     logger.error('Error sending chat message:', error);
-    
+
+    if (error instanceof planService.QuotaError) {
+      return res.status(error.status).json(error.body);
+    }
+
     if (error instanceof CacheExpiredError) {
       return res.status(error.statusCode).json({
         error: error.message,

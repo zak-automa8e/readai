@@ -21,6 +21,7 @@ module.exports = {
       await extractionService.failPlan(job, error);
       return;
     }
+    await extractionService.releaseFailed(job);
     // Recount: the extraction settles as 'partial' with these pages listed as failed
     await extractionService.finalizePrefix(job.extraction_id);
   },

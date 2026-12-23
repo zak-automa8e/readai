@@ -51,12 +51,13 @@ const processingController = {
       let fromPage = positiveInt(req.body?.fromPage);
       if (!fromPage) fromPage = positiveInt(userBook?.last_read_page) || 1;
 
-      const { extraction, reused } = await extractionService.startOrResume({
+      const { extraction, reused, refused } = await extractionService.startOrResume({
         book: { ...book, content_sha256: contentSha256 },
         userId,
         fromPage,
         ahead: await listenerSettings.pagesAheadFor(userId),
       });
+      if (refused) return res.status(refused.status).json(refused.body);
       jobRunner.wake();
 
       // Another upload of the same PDF learns its page count from the shared extraction
@@ -108,7 +109,9 @@ const processingController = {
           mode: 'legacy',
         });
       }
-      return res.json({ ...(await extractionService.getStatus(extraction)), bookMode });
+      const status = await extractionService.getStatus(extraction);
+      const pagesLimit = await extractionService.pagesLimitFor(extraction, req.user.id);
+      return res.json({ ...status, bookMode, ...(pagesLimit && { pagesLimit }) });
     } catch (error) {
       logger.error('Error in getProcessing:', error);
       return res.status(500).json({ error: 'PROCESSING_STATUS_FAILED', message: 'Failed to read the processing status.' });

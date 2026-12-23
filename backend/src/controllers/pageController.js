@@ -60,6 +60,7 @@ const pageController = {
 
     } catch (error) {
       logger.error('Error in getPageText:', error);
+      if (error.name === 'QuotaError') return res.status(error.status).json(error.body);
       res.status(500).json({
         error: 'Failed to process page text',
         details: error.message
@@ -107,6 +108,7 @@ const pageController = {
 
     } catch (error) {
       logger.error('Error in getPageAudio:', error);
+      if (error.name === 'QuotaError') return res.status(error.status).json(error.body);
 
       if (error.message && error.message.includes('429')) {
         return res.status(429).json({

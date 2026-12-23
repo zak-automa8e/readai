@@ -9,6 +9,7 @@ const voicePersonaService = require('../voicePersonaService');
 const { pcmToOggOpus } = require('./transcode');
 const { trimSilence } = require('./silence');
 const creditPause = require('./creditPause');
+const planService = require('../plans/planService');
 
 /**
  * Content-addressed clip cache (spec §3, O12). A clip is identified by
@@ -126,6 +127,10 @@ async function lookup(voiceHash, textHashes) {
  *     pending), the next retry round is enqueued; concurrent callers compute the same round key.
  * The handler re-checks the row first, so a job that finds the clip ready is a no-op.
  *
+ * A clip needing a new job first holds its seconds of the listener's generation ceiling; the ones
+ * refused are left untouched and listed in `refused` on the returned map (`unavailable` = the
+ * ceiling could not be checked). A clip that failed too often today is not queued again.
+ *
  * @param {{segment: Object, priority: number}[]} items segments must be final
  * @param {{snapshot: Object, hash: string}} voice
  * @param {{bookId: string, userId: string|null, extractionId?: string|null}} owner the job's book and user
@@ -142,19 +147,8 @@ async function ensureClips(items, voice, { bookId, userId = null, extractionId =
   const todo = [...byText.values()].filter((item) => rows.get(item.segment.text_sha256)?.status !== 'ready');
   if (!todo.length) return rows;
 
-  const missing = todo.filter((item) => !rows.has(item.segment.text_sha256));
-  await supabaseService.insertSegmentAudioPending(missing.map((item) => ({
-    text_sha256: item.segment.text_sha256,
-    voice_snapshot_sha256: voice.hash,
-    voice_snapshot: voice.snapshot,
-    requested_by: userId,
-  })));
   // While audio is paused for credit a failed clip stays failed and no retry round is queued
   const paused = creditPause.isPaused();
-  for (const item of paused ? [] : todo.filter((i) => rows.get(i.segment.text_sha256)?.status === 'failed')) {
-    // Before the job is enqueued: if the new job fails again it sets 'failed' after this
-    await supabaseService.updateSegmentAudio(item.segment.text_sha256, voice.hash, { status: 'pending', error: null }, { onlyStatus: 'failed' });
-  }
 
   const job = (item, key) => ({
     kind: 'tts_segment',
@@ -174,22 +168,45 @@ async function ensureClips(items, voice, { bookId, userId = null, extractionId =
   const baseKeys = todo.map((item) => baseJobKey(voice.hash, item.segment.text_sha256));
   const existing = new Map((await supabaseService.getJobsByKeys(baseKeys)).map((j) => [j.idempotency_key, j]));
   const fresh = todo.filter((item) => !existing.has(baseJobKey(voice.hash, item.segment.text_sha256)));
-  // Base key taken by a concurrent caller between our read and insert: that job is queued, which is what we want
-  await supabaseService.enqueueJobs(fresh.map((item) => job(item, baseJobKey(voice.hash, item.segment.text_sha256))));
-
   const retries = [];
   for (const item of paused ? [] : todo) {
     const base = existing.get(baseJobKey(voice.hash, item.segment.text_sha256));
     if (!base || ACTIVE_JOB.has(base.status)) continue;
     const rounds = await supabaseService.getJobsByKeyPrefix(`${base.idempotency_key}:retry`);
     if (rounds.some((j) => ACTIVE_JOB.has(j.status))) continue;
+    if (planService.retriesSpent([base, ...rounds])) continue;
     const round = Math.max(0, ...rounds.map((j) => retryRound(j.idempotency_key))) + 1;
-    retries.push(job(item, `${base.idempotency_key}:retry${round}`));
+    retries.push({ item, key: `${base.idempotency_key}:retry${round}` });
   }
-  if (retries.length) {
-    await supabaseService.enqueueJobs(retries);
-    logger.info('Segment audio re-queued', { voiceHash: voice.hash, clips: retries.length });
+
+  let queue = [...fresh.map((item) => ({ item, key: baseJobKey(voice.hash, item.segment.text_sha256) })), ...retries]
+    .sort((a, b) => a.item.priority - b.item.priority);
+  if (userId && queue.length) {
+    const held = await planService.reserveGeneration(userId, bookId, voice.hash, queue.map(({ item }) => ({
+      textSha256: item.segment.text_sha256,
+      seconds: item.segment.char_count * config.audio.secondsPerChar,
+    })));
+    rows.refused = new Set(queue.map(({ item }) => item.segment.text_sha256).filter((hash) => !held.granted.has(hash)));
+    rows.unavailable = held.unavailable;
+    queue = queue.filter(({ item }) => held.granted.has(item.segment.text_sha256));
   }
+
+  const missing = todo.filter((item) => !rows.has(item.segment.text_sha256) && !rows.refused?.has(item.segment.text_sha256));
+  await supabaseService.insertSegmentAudioPending(missing.map((item) => ({
+    text_sha256: item.segment.text_sha256,
+    voice_snapshot_sha256: voice.hash,
+    voice_snapshot: voice.snapshot,
+    requested_by: userId,
+  })));
+  for (const { item } of paused ? [] : queue.filter((q) => rows.get(q.item.segment.text_sha256)?.status === 'failed')) {
+    // Before the job is enqueued: if the new job fails again it sets 'failed' after this
+    await supabaseService.updateSegmentAudio(item.segment.text_sha256, voice.hash, { status: 'pending', error: null }, { onlyStatus: 'failed' });
+  }
+
+  // A key taken by a concurrent caller between our read and insert: that job is queued, which is what we want
+  await supabaseService.enqueueJobs(queue.map(({ item, key }) => job(item, key)));
+  const retried = queue.filter(({ key }) => key.includes(':retry')).length;
+  if (retried) logger.info('Segment audio re-queued', { voiceHash: voice.hash, clips: retried });
   return rows;
 }
 

@@ -59,117 +59,20 @@ IMPORTANT: You must ONLY output audio. Do NOT provide any text response, comment
     // PREVIEW RATE LIMITING
     // ==========================================
 
-    async checkPreviewLimit(userId) {
-        const { data, error } = await supabaseService.adminClient
-            .from('persona_preview_limits')
-            .select('*')
-            .eq('user_id', userId)
-            .single();
-
-        if (error && error.code !== 'PGRST116') { // Not found is OK
-            throw error;
-        }
-
-        const now = new Date();
-
-        // No record exists, user can preview
-        if (!data) {
-            return { canPreview: true, remaining: config.preview.maxPreviewsPerDay };
-        }
-
-        // Check if reset needed
-        const resetAt = new Date(data.reset_at);
-        if (now > resetAt) {
-            // Reset the counter
-            await this.resetPreviewLimit(userId);
-            return { canPreview: true, remaining: config.preview.maxPreviewsPerDay };
-        }
-
-        // Check cooldown
-        if (data.last_preview_at) {
-            const lastPreview = new Date(data.last_preview_at);
-            const secondsSince = (now - lastPreview) / 1000;
-            if (secondsSince < config.preview.cooldownSeconds) {
-                return {
-                    canPreview: false,
-                    remaining: config.preview.maxPreviewsPerDay - data.preview_count,
-                    waitSeconds: Math.ceil(config.preview.cooldownSeconds - secondsSince)
-                };
-            }
-        }
-
-        // Check daily limit
-        if (data.preview_count >= config.preview.maxPreviewsPerDay) {
-            return {
-                canPreview: false,
-                remaining: 0,
-                resetAt: data.reset_at
-            };
-        }
-
-        return {
-            canPreview: true,
-            remaining: config.preview.maxPreviewsPerDay - data.preview_count
-        };
+    // Checks and counts in one step, so parallel previews cannot pass the daily limit
+    async reservePreview(userId) {
+        const { data, error } = await supabaseService.adminClient.rpc('reserve_voice_preview', {
+            p_user: userId,
+            p_limit: config.preview.maxPreviewsPerDay,
+            p_cooldown: config.preview.cooldownSeconds
+        });
+        if (error) throw error;
+        return data;
     }
 
-    async recordPreviewUsage(userId) {
-        const { data, error } = await supabaseService.adminClient
-            .from('persona_preview_limits')
-            .upsert({
-                user_id: userId,
-                preview_count: 1,
-                last_preview_at: new Date().toISOString(),
-                reset_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
-            }, {
-                onConflict: 'user_id',
-                ignoreDuplicates: false
-            }) // This handles the case where it doesn't exist
-            .select()
-            .single();
-
-        // If it existed (we didn't just insert 1), we need to increment.
-        // Actually, upsert overwrites. We need to be careful not to reset count if it exists.
-        // Better approach: check first then update or insert.
-        // Or use a more complex query. 
-        // For MVP simplicity, let's re-fetch to be safe or rely on the previous check.
-        // Refined Approach:
-
-        const { data: current } = await supabaseService.adminClient
-            .from('persona_preview_limits')
-            .select('*')
-            .eq('user_id', userId)
-            .single();
-
-        if (current) {
-            await supabaseService.adminClient
-                .from('persona_preview_limits')
-                .update({
-                    preview_count: current.preview_count + 1,
-                    last_preview_at: new Date().toISOString()
-                })
-                .eq('user_id', userId);
-        } else {
-            await supabaseService.adminClient
-                .from('persona_preview_limits')
-                .insert({
-                    user_id: userId,
-                    preview_count: 1,
-                    last_preview_at: new Date().toISOString(),
-                    reset_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
-                });
-        }
-    }
-
-    async resetPreviewLimit(userId) {
-        await supabaseService.adminClient
-            .from('persona_preview_limits')
-            .upsert({
-                user_id: userId,
-                preview_count: 0,
-                last_preview_at: null,
-                reset_at: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
-            }, { onConflict: 'user_id' });
+    async releasePreview(userId) {
+        const { error } = await supabaseService.adminClient.rpc('release_voice_preview', { p_user: userId });
+        if (error) logger.error('Could not release a voice preview', { userId, error: error.message });
     }
 
     getRandomPreviewText() {

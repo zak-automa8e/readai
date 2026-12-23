@@ -76,18 +76,6 @@ exports.generatePreview = async (req, res) => {
             preview_text
         } = req.body;
 
-        // Check rate limit
-        const limitCheck = await voicePersonaService.checkPreviewLimit(userId);
-        if (!limitCheck.canPreview) {
-            return res.status(429).json({
-                success: false,
-                error: 'Preview limit reached',
-                remaining: limitCheck.remaining,
-                waitSeconds: limitCheck.waitSeconds,
-                resetAt: limitCheck.resetAt
-            });
-        }
-
         // Validate preview text length
         let textToSpeak = preview_text;
         if (textToSpeak && textToSpeak.length > config.preview.maxPreviewTextLength) {
@@ -110,20 +98,41 @@ exports.generatePreview = async (req, res) => {
         // Build system instruction prompt (style control)
         const systemInstruction = voicePersonaService.buildPrompt(tempPersona);
 
+        // Count the preview before the paid call
+        let held;
+        try {
+            held = await voicePersonaService.reservePreview(userId);
+        } catch (error) {
+            logger.error('Preview limit check failed; is migration 20261222_01_daily_caps.sql applied?', { error: error.message });
+            return res.status(503).json({ success: false, error: 'Previews cannot be checked right now. Please try again later.' });
+        }
+        if (!held.allowed) {
+            return res.status(429).json({
+                success: false,
+                error: 'Preview limit reached',
+                remaining: held.remaining,
+                waitSeconds: held.waitSeconds,
+                resetAt: held.resetAt
+            });
+        }
+
         // Generate audio
-        const audio = await llm.synthesize({
-            text: truncateForLegacyAudio(textToSpeak),
-            baseVoice: tempPersona.base_voice_name,
-            styleInstruction: systemInstruction
-        });
+        let audio;
+        try {
+            audio = await llm.synthesize({
+                text: truncateForLegacyAudio(textToSpeak),
+                baseVoice: tempPersona.base_voice_name,
+                styleInstruction: systemInstruction
+            });
+        } catch (error) {
+            await voicePersonaService.releasePreview(userId);
+            throw error;
+        }
 
         logger.info(`Preview generation - ${audio.usage.provider} response: sampleRate=${audio.sampleRate}, pcmBytes=${audio.pcm.length}`);
 
         // The layer returns raw PCM, so the preview always needs a WAV header
         const wavBase64 = pcmToWav(audio).toString('base64');
-
-        // Record usage
-        await voicePersonaService.recordPreviewUsage(userId);
 
         res.json({
             success: true,
@@ -131,7 +140,7 @@ exports.generatePreview = async (req, res) => {
                 audio: wavBase64,
                 mimeType: 'audio/wav',
                 previewText: textToSpeak,
-                remaining: limitCheck.remaining - 1
+                remaining: held.remaining
             }
         });
     } catch (error) {

@@ -2,6 +2,8 @@ const supabaseService = require('./supabaseService');
 const llm = require('./llm');
 const { pcmToWav, durationSeconds } = require('./llm/audio');
 const voicePersonaService = require('./voicePersonaService');
+const planService = require('./plans/planService');
+const config = require('../config');
 const { truncateForLegacyAudio } = require('../utils/audioUtils');
 const { blocksToLegacyText, parseLegacyReply } = require('../utils/legacyPageText');
 const logger = require('../utils/logger');
@@ -66,8 +68,15 @@ class PageCacheService {
       const page = await supabaseService.getOrCreatePage(bookId, pageNumber, 'placeholder');
 
       // Extract text through the LLM layer, stored in the legacy header/body/footer shape
+      const reservation = await planService.reserveSeconds(userId, bookId, config.limits.pageTextSeconds);
       logger.info('Calling LLM for fresh text extraction...', { bookId, pageNumber });
-      const { blocks } = await llm.extractBlocks({ pngBase64: imageData, mimeType });
+      let blocks;
+      try {
+        ({ blocks } = await llm.extractBlocks({ pngBase64: imageData, mimeType }));
+      } catch (error) {
+        await planService.releaseSeconds(reservation);
+        throw error;
+      }
       const extractedText = blocksToLegacyText(blocks);
 
       const normalized = this.normalizeExtractedText(extractedText);
@@ -173,16 +182,25 @@ class PageCacheService {
       // Get or create page record
       const page = await supabaseService.getOrCreatePage(bookId, pageNumber, 'placeholder');
 
-      // Generate audio through the LLM layer
+      // Generate audio through the LLM layer, holding the estimated seconds first
+      const spokenText = truncateForLegacyAudio(text);
+      const reservation = await planService.reserveSeconds(userId, bookId, spokenText.length * config.audio.secondsPerChar);
       logger.info('Calling LLM for fresh audio generation...', { bookId, pageNumber, cacheKey });
-      const audio = await llm.synthesize({
-        text: truncateForLegacyAudio(text),
-        baseVoice: baseVoiceName,
-        styleInstruction: systemInstruction
-      });
+      let audio;
+      try {
+        audio = await llm.synthesize({
+          text: spokenText,
+          baseVoice: baseVoiceName,
+          styleInstruction: systemInstruction
+        });
+      } catch (error) {
+        await planService.releaseSeconds(reservation);
+        throw error;
+      }
 
       // Convert to WAV
       const wavBuffer = pcmToWav(audio);
+      await planService.settleSeconds(reservation, durationSeconds(wavBuffer));
 
       // Save audio file to storage
       // Use a consistent naming scheme that includes persona and timestamp to ensure freshness

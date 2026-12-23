@@ -23,7 +23,7 @@ async function getVoiceUsage(userId) {
     const entry = byHash.get(hash) || { seconds: 0, clips: 0, books: new Set(), lastHeardAt: null };
     entry.seconds += Number(row.seconds);
     entry.clips += 1;
-    entry.books.add(row.book_id);
+    if (row.book_id) entry.books.add(row.book_id);
     if (row.first_heard_at && (!entry.lastHeardAt || row.first_heard_at > entry.lastHeardAt)) {
       entry.lastHeardAt = row.first_heard_at;
     }

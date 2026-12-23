@@ -2,6 +2,7 @@ const config = require('../config');
 const logger = require('../utils/logger');
 const supabaseService = require('./supabaseService');
 const pdfSource = require('./extraction/pdfSource');
+const planService = require('./plans/planService');
 
 /**
  * An owner deleting a book (sharing spec story 3b). With no other reader the book goes completely. Otherwise it
@@ -92,6 +93,8 @@ async function deleteOwnedBook(book, userId) {
     await handOverExtractions(book);
     await supabaseService.removeUserBook(userId, book.id);
     await supabaseService.deleteBook(book.id);
+    // Its queued clip jobs went with it: what they held is free again
+    await planService.releaseBookGeneration(book.id);
     return { fullyDeleted: true, tombstoned: false };
   }
 
@@ -104,6 +107,7 @@ async function deleteOwnedBook(book, userId) {
     pdf_url: null,
   });
   await supabaseService.removeUserBook(userId, book.id);
+  if (content.extractions) await planService.releaseBookGeneration(book.id);
 
   const removed = { pdf, ...content };
   logger.info('Book deleted, readers keep a greyed card', { bookId: book.id, removed });

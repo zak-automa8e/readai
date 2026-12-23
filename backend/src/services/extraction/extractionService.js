@@ -39,6 +39,8 @@ module.exports = {
   recipe,
   textWindow: planner.textWindow,
   ensureText: planner.ensureText,
+  releaseFailed: planner.releaseFailed,
+  pagesLimitFor: planner.pagesLimitFor,
   ensureContentHash: planner.ensureContentHash,
   findLiveExtraction: planner.findLiveExtraction,
   startOrResume: planner.startOrResume,

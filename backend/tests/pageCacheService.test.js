@@ -21,6 +21,7 @@ describe('PageCacheService', () => {
 
     beforeEach(() => {
         jest.clearAllMocks();
+        supabaseService.reserveListenSeconds.mockResolvedValue({ allowed: true, id: 'held-1' });
     });
 
     describe('getOrExtractPageText', () => {

@@ -135,7 +135,7 @@ const segmentsController = {
       });
       // O15: text is prepared only here, for the pages this listener is about to reach
       const pagesAhead = await listenerSettings.pagesAheadFor(userId);
-      const { extraction: current, queued } = await extractionService.ensureText({
+      const { extraction: current, queued, refused } = await extractionService.ensureText({
         extraction,
         page: start.page,
         ahead: pagesAhead,
@@ -154,6 +154,10 @@ const segmentsController = {
         pagesAhead,
       });
       if (result.enqueued || queued.length) jobRunner.wake();
+      // At the daily page cap with nothing prepared to play: say so instead of waiting for text
+      if (refused && result.status === 200 && !result.body.items.length && result.body.stopReason === 'processing') {
+        return res.status(refused.status).json(refused.body);
+      }
       return res.status(result.status).json({ ...result.body, ...creditPause.noticeFor(result.status === 200 ? result.body.items : []) });
     } catch (error) {
       logger.error('Error in listen:', error);

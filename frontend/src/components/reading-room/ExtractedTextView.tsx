@@ -205,7 +205,9 @@ export const ExtractedTextView = ({ visible }: { visible: boolean }) => {
     const preparing = processing && (processing.status === "running" || processing.status === "queued");
     return (
       <div className="flex h-full items-center justify-center p-6 text-center text-sm text-muted-foreground">
-        {preparing ? (
+        {processing?.pagesLimit ? (
+          t.pagesLimit
+        ) : preparing ? (
           <span className="flex items-center gap-2">
             <Loader2 className="h-4 w-4 animate-spin" />
             {t.preparing}

@@ -4,7 +4,7 @@ import apiService from "@/services/apiService";
 import type { Book } from "@/contexts/BooksContext";
 import { BASE_VOICE_NAME } from "./useVoiceChoice";
 import { isBlankCanvas } from "../blankPage";
-import { tt } from "./pageAudioToasts";
+import { failure, tt } from "./pageAudioToasts";
 import { usePrefetchCapture, type PrefetchedAudioData } from "./usePrefetchCapture";
 
 interface UsePageAudioParams {
@@ -360,11 +360,7 @@ export const usePageAudio = ({
         textResponse = await apiService.getCachedPageText(currentBook.id, pageNumber, imageBase64, forceRefresh);
       } catch (error) {
         const errorMessage = error instanceof Error ? error.message : tt().noBackend;
-        toast({ 
-          title: tt().connection, 
-          description: errorMessage,
-          variant: "destructive" 
-        });
+        toast({ ...failure(tt().connection, errorMessage), variant: "destructive" });
         setIsReading(false);
         return;
       }
@@ -408,11 +404,8 @@ export const usePageAudio = ({
           setIsReading(false);
           return;
         } else {
-          toast({ 
-            title: tt().connection, 
-            description: tt().noAudioBackend,
-            variant: "destructive" 
-          });
+          const message = error instanceof Error && error.message === "DAILY_LIMIT_REACHED" ? error.message : tt().noAudioBackend;
+          toast({ ...failure(tt().connection, message), variant: "destructive" });
           setIsReading(false);
           return;
         }

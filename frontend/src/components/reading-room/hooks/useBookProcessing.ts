@@ -15,6 +15,7 @@ export type PlayerKind = "pending" | "segments" | "legacy" | "off";
 const POLL_UNTIL_READY_MS = 3000;
 const POLL_WHILE_RUNNING_MS = 15000;
 const RETRY_MS = 5000;
+const POLL_AT_PAGE_LIMIT_MS = 60000;
 
 const isRunning = (status: ProcessingStatus) => status.status === "running" || status.status === "queued";
 
@@ -49,6 +50,12 @@ export const useBookProcessing = (book: Book | null, onModeKnown: (mode: BookMod
     let seen = false;
     // The player waits for pages being prepared: poll fast until the extraction stops running
     let closely = false;
+    // Stopped by the daily page limit: ask to continue once it is lifted
+    let limited = false;
+    const sayLimit = () => {
+      const t = currentCopy().reader.view.toasts;
+      toast({ title: t.pagesLimitTitle, description: t.pagesLimitBody, variant: "destructive" });
+    };
     setStatus(null);
     setPlayer("pending");
 
@@ -84,7 +91,18 @@ export const useBookProcessing = (book: Book | null, onModeKnown: (mode: BookMod
         return;
       }
 
-      if (!started && (current.status === "none" || current.status === "partial")) {
+      if (current.pagesLimit) {
+        if (!limited) sayLimit();
+        limited = true;
+        started = false;
+        setStatus(current);
+        setPlayer("segments");
+        schedule(POLL_AT_PAGE_LIMIT_MS);
+        return;
+      }
+
+      const stalled = current.status === "running" && (limited || current.pagesDone === 0);
+      if (!started && (current.status === "none" || current.status === "partial" || stalled)) {
         started = true;
         try {
           await listeningService.startProcessing(bookId!);
@@ -99,6 +117,7 @@ export const useBookProcessing = (book: Book | null, onModeKnown: (mode: BookMod
           if (cancelled) return;
           console.warn("Could not start processing", error);
           if (isBookPrivate(error)) toast({ title: currentCopy().reader.view.toasts.bookPrivate, description: error.message, variant: "destructive" });
+          if ((error as { code?: string }).code === "PAGES_DAILY_LIMIT_REACHED") sayLimit();
           setStatus(current);
           // No extraction can start (e.g. no PDF): the page player still works
           if (current.status === "none") setPlayer("legacy");

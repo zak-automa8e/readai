@@ -56,6 +56,8 @@ export interface ProcessingStatus {
   segmentVersion: number;
   /** 'segments' once any paragraphs exist. */
   mode: "segments" | "legacy";
+  /** Set when nothing is queued and this reader may prepare no more pages today. */
+  pagesLimit?: { limit: number; resetsAt: string };
 }
 
 /** A clip's state in the shared cache: 'missing' = never queued (ask /listen again). */

@@ -251,7 +251,8 @@ export const useSegmentPlayback = ({
         return;
       }
       const t = currentCopy().reader.view.toasts;
-      toast({ title: t.cannotPlayPart, description: t.tryAgain, variant: "destructive" });
+      const capped = error instanceof ListeningApiError && error.code === "PAGES_DAILY_LIMIT_REACHED";
+      toast({ title: capped ? t.pagesLimitTitle : t.cannotPlayPart, description: capped ? t.pagesLimitBody : t.tryAgain, variant: "destructive" });
     }
   }, [bookId, fetchClip, noteAnswer, preloadAfter, reachLimit, setStatus, startClip, waitForText, waitUntilSettled]);
   runFromRef.current = runFrom;

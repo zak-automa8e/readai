@@ -216,11 +216,12 @@ export const useBookConversation = (book: Book | null) => {
         setMessages(prev => [...prev, reply]);
         return reply;
       } catch (error) {
+        const reason = error instanceof Error ? error.message : copy().noResponse;
         setMessages(prev => [
           ...prev,
           {
             id: `${Date.now() + 3}`,
-            content: copy().sorry(error instanceof Error ? error.message : copy().noResponse),
+            content: reason === "CHAT_DAILY_LIMIT_REACHED" ? copy().dailyLimit : copy().sorry(reason),
             sender: "assistant",
             timestamp: new Date(),
           },

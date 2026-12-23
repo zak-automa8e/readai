@@ -254,8 +254,8 @@ async function listen({ userId, book, extraction, fromSeq, voice, pagesAhead }) 
     remainingSeconds: usage.remainingSeconds,
   };
 
-  if (!plan.items.length && plan.stopReason === 'allowance') {
-    // The first clip is new and nothing is left today: report the window's cached clips, prepare nothing
+  // The first clip is new and nothing is left today: report the window's cached clips, prepare nothing
+  const spent = async () => {
     const unlimited = planWindow(await supabaseService.getSegmentsFromSeq(extraction.id, fromSeq, SEGMENT_BATCH), { ...options, remainingSeconds: Infinity });
     const rows = await segmentAudio.lookup(voice.hash, unlimited.items.map((i) => i.segment.text_sha256));
     const items = unlimited.items
@@ -266,13 +266,19 @@ async function listen({ userId, book, extraction, fromSeq, voice, pagesAhead }) 
       enqueued: false,
       body: { ...limitReached({ ...quota }).body, voiceKey: voice.hash, items },
     };
-  }
+  };
+  if (!plan.items.length && plan.stopReason === 'allowance') return spent();
 
   const before = await segmentAudio.ensureClips(
     plan.items.map((i) => ({ segment: i.segment, priority: i.offsetSeconds })),
     voice,
     { bookId: book.id, userId, extractionId: extraction.id },
   );
+  // The generation ceiling stops the window at the first clip it would not make
+  const cut = plan.items.findIndex((i) => before.refused?.has(i.segment.text_sha256));
+  if (cut === 0 && before.unavailable) return { status: before.unavailable.status, enqueued: false, body: before.unavailable.body };
+  if (cut === 0) return spent();
+  if (cut > 0) Object.assign(plan, { items: plan.items.slice(0, cut), stopReason: 'allowance' });
   const items = plan.items.map((i) => {
     const row = before.get(i.segment.text_sha256);
     return toItem(i.segment, row?.status === 'ready' ? row : null);

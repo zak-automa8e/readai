@@ -3,6 +3,7 @@ const logger = require('../../utils/logger');
 const supabaseService = require('../supabaseService');
 const pdfSource = require('./pdfSource');
 const pageRenderer = require('./pageRenderer');
+const planService = require('../plans/planService');
 const { recipe, chunk, range, loadContext, pdfPathFor } = require('./extractionContext');
 
 /**
@@ -35,9 +36,10 @@ function textWindow({ page, ahead, total }) {
 /**
  * Queue realtime extraction for the pages of the window around `page` that have no text yet and
  * are not in a queued or running job. Idempotent: a second call for the same window queues nothing.
- * A no-op until the plan job has counted the pages.
+ * A no-op until the plan job has counted the pages. New pages count against the user's daily cap;
+ * `refused` is the QuotaError when none may be queued (pages already extracted keep working).
  * @param {{extraction: Object, page: number, ahead: number, userId: string}} args
- * @returns {Promise<{extraction: Object, queued: number[]}>} the extraction, 'running' again when pages were queued
+ * @returns {Promise<{extraction: Object, queued: number[], refused?: Error}>} the extraction, 'running' again when pages were queued
  */
 async function ensureText({ extraction, page, ahead, userId }) {
   const total = extraction.pages_total;
@@ -47,8 +49,17 @@ async function ensureText({ extraction, page, ahead, userId }) {
   const done = new Set(await supabaseService.getDonePageNumbers(extraction.id, first - 1));
   const jobs = await supabaseService.getExtractionJobs(extraction.id);
   const busy = new Set(jobs.filter((job) => ACTIVE_JOB.has(job.status)).flatMap((job) => job.payload?.pages || []));
-  const todo = range(first, last).filter((n) => !done.has(n) && !busy.has(n));
-  if (!todo.length) return { extraction, queued: [] };
+  const spent = (n) => planService.retriesSpent(jobs.filter((job) => job.payload?.pages?.includes(n)));
+  const wanted = range(first, last).filter((n) => !done.has(n) && !busy.has(n) && !spent(n));
+  if (!wanted.length) return { extraction, queued: [] };
+
+  let todo;
+  try {
+    todo = await planService.reservePages(userId, extraction.id, wanted);
+  } catch (error) {
+    if (error.name !== 'QuotaError') throw error;
+    return { extraction, queued: [], refused: error };
+  }
 
   // Chunks keep each job well inside its lease when the reader asks for many pages ahead
   const rows = chunk(todo, config.extraction.realtimeChunkPages).map((pages) => {
@@ -64,13 +75,36 @@ async function ensureText({ extraction, page, ahead, userId }) {
       priority: WINDOW_PRIORITY,
     };
   });
-  const inserted = await supabaseService.enqueueJobs(rows);
+  let inserted;
+  try {
+    inserted = await supabaseService.enqueueJobs(rows);
+  } catch (error) {
+    await planService.releasePages(userId, extraction.id, todo);
+    throw error;
+  }
   if (!inserted.length) return { extraction, queued: [] };
 
   logger.info('Text window queued', { extractionId: extraction.id, page, first, last, pages: todo.length });
   if (extraction.status === 'running') return { extraction, queued: todo };
   const updated = await supabaseService.updateExtraction(extraction.id, { status: 'running', finished_at: null });
   return { extraction: updated || extraction, queued: todo };
+}
+
+/** `{limit, resetsAt}` when an unfinished extraction has nothing queued and this user may queue no more today. */
+async function pagesLimitFor(extraction, userId) {
+  if (extraction.status !== 'running' && extraction.status !== 'queued') return null;
+  const jobs = await supabaseService.getExtractionJobs(extraction.id);
+  if (jobs.some((job) => ACTIVE_JOB.has(job.status))) return null;
+  return planService.pagesLimit(userId);
+}
+
+/** A chunk job gave up: the pages it never extracted no longer count against its user's day. */
+async function releaseFailed(job) {
+  const pages = job.payload?.pages || [];
+  if (!job.user_id || !pages.length) return;
+  const done = new Set(await supabaseService.getDonePageNumbers(job.extraction_id, Math.min(...pages) - 1));
+  const failed = pages.filter((n) => !done.has(n));
+  if (failed.length) await planService.releasePages(job.user_id, job.extraction_id, failed);
 }
 
 // ---------------------------------------------------------------- start / resume (POST /process)
@@ -115,7 +149,7 @@ function planJob(extraction, { bookId, userId, fromPage, ahead }) {
  * at fromPage. Idempotent: the extraction is unique per (content, prompt version, model) while not
  * failed, and every job has a fixed key.
  * @param {{book: Object, userId: string, fromPage?: number, ahead?: number}} args book.content_sha256 must be set
- * @returns {Promise<{extraction: Object, reused: boolean}>}
+ * @returns {Promise<{extraction: Object, reused: boolean, refused?: Error}>}
  */
 async function startOrResume({ book, userId, fromPage, ahead = config.audio.pagesAhead }) {
   const { promptVersion, model, dpi } = recipe();
@@ -145,8 +179,9 @@ async function startOrResume({ book, userId, fromPage, ahead = config.audio.page
   // The plan job may be missing if a previous request stopped between the two inserts
   await supabaseService.enqueueJobs([planJob(extraction, { bookId: extraction.source_book_id, userId, fromPage, ahead })]);
   // Before the plan job has run there are no pages to queue: it queues the window itself
-  if (reused) ({ extraction } = await ensureText({ extraction, page: fromPage || 1, ahead, userId }));
-  return { extraction, reused };
+  let refused;
+  if (reused) ({ extraction, refused } = await ensureText({ extraction, page: fromPage || 1, ahead, userId }));
+  return { extraction, reused, refused };
 }
 
 // ---------------------------------------------------------------- plan job
@@ -194,6 +229,8 @@ async function failPlan(job, error) {
 module.exports = {
   textWindow,
   ensureText,
+  releaseFailed,
+  pagesLimitFor,
   ensureContentHash,
   findLiveExtraction,
   startOrResume,

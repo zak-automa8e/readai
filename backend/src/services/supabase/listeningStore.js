@@ -147,7 +147,7 @@ class ListeningStore {
     for (let i = 0; i < keys.length; i += 25) {
       const { data, error } = await this.adminClient
         .from('book_processing_jobs')
-        .select('id, idempotency_key, status')
+        .select('id, idempotency_key, status, created_at')
         .in('idempotency_key', keys.slice(i, i + 25));
       if (error) throw error;
       rows.push(...data);
@@ -159,7 +159,7 @@ class ListeningStore {
   async getJobsByKeyPrefix(prefix) {
     return this.selectAll(() => this.adminClient
       .from('book_processing_jobs')
-      .select('id, idempotency_key, status')
+      .select('id, idempotency_key, status, created_at')
       .like('idempotency_key', `${prefix}%`)
       .order('created_at', { ascending: true }));
   }
@@ -239,6 +239,85 @@ class ListeningStore {
     const { data, error } = await this.adminClient.rpc('record_clip_listen', { p_user: userId, p_clip: clipId, p_book: bookId });
     if (error) throw error;
     return data;
+  }
+
+  // Hold seconds of today's allowance before a paid call (RPC reserve_listen_seconds)
+  async reserveListenSeconds(userId, bookId, seconds) {
+    const { data, error } = await this.adminClient.rpc('reserve_listen_seconds', { p_user: userId, p_book: bookId, p_seconds: seconds });
+    if (error) throw error;
+    return data;
+  }
+
+  async setListenUsageSeconds(id, seconds) {
+    const { error } = await this.adminClient.from('listen_usage').update({ seconds }).eq('id', id);
+    if (error) throw error;
+  }
+
+  async deleteListenUsage(id) {
+    const { error } = await this.adminClient.from('listen_usage').delete().eq('id', id);
+    if (error) throw error;
+  }
+
+  // The new row's id, or null when `limit` questions were already asked today (RPC record_chat_question)
+  async recordChatQuestion(userId, limit) {
+    const { data, error } = await this.adminClient.rpc('record_chat_question', { p_user: userId, p_limit: limit });
+    if (error) throw error;
+    return data;
+  }
+
+  async deleteChatQuestion(id) {
+    const { error } = await this.adminClient.from('chat_usage').delete().eq('id', id);
+    if (error) throw error;
+  }
+
+  // The pages of `pages` today's limit allows (RPC reserve_extraction_pages)
+  async reserveExtractionPages(userId, extractionId, pages, limit) {
+    const { data, error } = await this.adminClient.rpc('reserve_extraction_pages', { p_user: userId, p_extraction: extractionId, p_pages: pages, p_limit: limit });
+    if (error) throw error;
+    return data;
+  }
+
+  async deleteExtractionUsage(userId, extractionId, pages) {
+    const { error } = await this.adminClient.from('extraction_usage').delete()
+      .eq('user_id', userId)
+      .eq('extraction_id', extractionId)
+      .in('page_number', pages);
+    if (error) throw error;
+  }
+
+  async countExtractionPages(userId, usageDate) {
+    const { count, error } = await this.adminClient.from('extraction_usage')
+      .select('page_number', { count: 'exact', head: true })
+      .eq('user_id', userId)
+      .eq('usage_date', usageDate);
+    if (error) throw error;
+    return count || 0;
+  }
+
+  // The texts that may be generated today (RPC reserve_generation_seconds)
+  async reserveGenerationSeconds(userId, bookId, voiceHash, textHashes, seconds, multiplier) {
+    const { data, error } = await this.adminClient.rpc('reserve_generation_seconds', {
+      p_user: userId, p_book: bookId, p_voice: voiceHash, p_texts: textHashes, p_seconds: seconds, p_multiplier: multiplier,
+    });
+    if (error) throw error;
+    return data;
+  }
+
+  async settleGenerationUsage(textSha256, voiceHash, seconds) {
+    const { error } = await this.adminClient.from('generation_usage').update({ seconds, settled: true })
+      .eq('text_sha256', textSha256).eq('voice_hash', voiceHash).eq('settled', false);
+    if (error) throw error;
+  }
+
+  async releaseGenerationUsage(textSha256, voiceHash) {
+    const { error } = await this.adminClient.from('generation_usage').delete()
+      .eq('text_sha256', textSha256).eq('voice_hash', voiceHash).eq('settled', false);
+    if (error) throw error;
+  }
+
+  async releaseBookGenerationUsage(bookId) {
+    const { error } = await this.adminClient.from('generation_usage').delete().eq('book_id', bookId).eq('settled', false);
+    if (error) throw error;
   }
 
   // The listener's "Prepare ahead" setting (listen-ahead spec story 3); null when there is no profile row

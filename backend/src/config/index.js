@@ -161,7 +161,20 @@ const config = {
     fileUploadTimeout: parseInt(process.env.FILE_UPLOAD_TIMEOUT, 10) || 60000,
     cacheExtensionThreshold: parseInt(process.env.CACHE_EXTENSION_THRESHOLD, 10) || 300000 // 5 minutes
   },
-  
+
+  // Daily caps on paid calls, per UTC day (listening minutes live in plans.daily_minutes)
+  limits: {
+    chatQuestionsPerDay: { free: 5, basic: 20, pro: 50 },
+    // Allowance seconds one new legacy page text extraction costs
+    pageTextSeconds: 5,
+    // Pages newly extracted for listening
+    extractionPagesPerDay: { free: 300, basic: 1000, pro: 2000 },
+    // Newly generated audio may reach this many times the plan's daily minutes
+    generationCeilingMultiplier: 2,
+    // Failed jobs a page or clip may have in one day before it is not queued again
+    failedRoundsPerDay: 2,
+  },
+
   // Logging
   logLevel: process.env.LOG_LEVEL || 'info',
   

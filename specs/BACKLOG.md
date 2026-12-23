@@ -7,10 +7,10 @@ Rule until launch: an item enters "Before launch" only if a stranger could not s
 
 | # | Item | Why it blocks | Size | State |
 |---|---|---|---|---|
-| 1 | Close the open AI routes | Anyone could spend our AI credit without signing in | S | Built 12-22, not committed |
-| 2 | Convert stored clips to Opus | 821 WAV clips take 1,014 MB, over Supabase's free limit; grace ends **2027-01-12** | S | Script ready, needs owner's go |
-| 3 | Daily limits on every paid call | `/api/pages/text` and `/api/pages/audio` skip the daily minutes; chat has no daily limit at all | M | |
-| 4 | Chat on OpenRouter, without re-sending the book per question | Chat still runs on the Google key directly and the model reads the whole book for each question | M | |
+| 1 | Close the open AI routes | Anyone could spend our AI credit without signing in | S | Done 12-22 (90999ab) |
+| 2 | Convert stored clips to Opus | 821 WAV clips take 1,014 MB, over Supabase's free limit; grace ends **2027-01-12** | S | Done 12-23: live storage 1,650 MB → 731 MB |
+| 3 | Daily limits on every paid call | `/api/pages/text` and `/api/pages/audio` skip the daily minutes; chat has no daily limit at all | M | Built 12-23; run migration `20261222_01_daily_caps.sql` before using this code |
+| 4 | Chat on OpenRouter, without re-sending the book per question | Chat still runs on the Google key directly and the model reads the whole book for each question | M | Testing: one outline per book, then send only the needed pages. If good, raise questions a day to 20 / 50 / 100 |
 | 5 | Password reset and email | No "forgot password" on the sign-in page and no reset page; sign-up accepts any address unverified | S | |
 | 6 | Privacy, terms, copyright contact, delete my account | People upload books and can share them publicly | S | |
 | 7 | Hosting | See notes | M | Needs owner's choice of host |

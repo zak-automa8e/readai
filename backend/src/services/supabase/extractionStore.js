@@ -300,7 +300,7 @@ class ExtractionStore {
   async getExtractionJobs(extractionId) {
     return this.selectAll(() => this.adminClient
       .from('book_processing_jobs')
-      .select('id, idempotency_key, status, payload, attempts, last_error')
+      .select('id, idempotency_key, status, payload, attempts, last_error, created_at')
       .eq('extraction_id', extractionId)
       .eq('kind', 'extract_pages')
       .order('created_at', { ascending: true }));

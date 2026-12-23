@@ -38,7 +38,10 @@ function createFakeSupabase() {
         subscriptions: new Map(),
         pagesAhead: new Map(),
         listenUsage: [],
-        today: new Date().toISOString().slice(0, 10), // record_clip_listen's UTC day
+        chatUsage: [],
+        extractionUsage: [],
+        generationUsage: [],
+        today:new Date().toISOString().slice(0, 10), // record_clip_listen's UTC day
       });
     },
 
@@ -217,7 +220,7 @@ function createFakeSupabase() {
       const inserted = [];
       for (const row of rows) {
         if (state.jobs.some((j) => j.idempotency_key === row.idempotency_key)) continue;
-        const job = { id: nextId('job'), status: 'queued', attempts: 0, max_attempts: 5, payload: {}, ...row };
+        const job = { id: nextId('job'), status: 'queued', attempts: 0, max_attempts: 5, payload: {}, created_at: new Date().toISOString(), ...row };
         state.jobs.push(job);
         inserted.push({ id: job.id, idempotency_key: job.idempotency_key });
       }
@@ -345,6 +348,7 @@ function createFakeSupabase() {
       row(true);
       return out(true, true, used + seconds);
     }),
+    ...require('./fakeQuota')(state),
     ...require('./fakeTombstones')(state), // last: its findAccessibleBookByContent skips deleted books
   };
 
