@@ -162,45 +162,6 @@ const apiService = {
   },
 
   /**
-   * Create a new book in user's library
-   * @param {Object} bookData - Book information
-   * @returns {Promise<Object>} - Created book
-   */
-  async createBook(bookData: {
-    title: string;
-    author?: string;
-    description?: string;
-    pdf_url?: string;
-    pdf_source?: string;
-    thumbnail_url?: string;
-    total_pages?: number;
-    mode?: 'read' | 'listen';
-  }) {
-    try {
-      const response = await fetch(`${API_BASE_URL}/books`, {
-        method: 'POST',
-        mode: 'cors',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          ...getAuthHeaders()
-        },
-        body: JSON.stringify(bookData)
-      });
-
-      if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || "Failed to create book");
-      }
-
-      return await response.json();
-    } catch (error) {
-      // Surface error to caller
-      throw error;
-    }
-  },
-
-  /**
    * Upload a PDF file
    * @param {File} file - PDF file to upload
    * @param {Object} metadata - Book metadata
@@ -235,23 +196,6 @@ const apiService = {
       // Surface error to caller
       throw error;
     }
-  },
-
-  /**
-   * Create book from URL
-   * @param {Object} bookData - Book data including URL
-   * @returns {Promise<Object>} - Created book
-   */
-  async createBookFromUrl(bookData: {
-    title: string;
-    author?: string;
-    description?: string;
-    pdf_url: string;
-  }) {
-    return this.createBook({
-      ...bookData,
-      pdf_source: 'url'
-    });
   },
 
   /**

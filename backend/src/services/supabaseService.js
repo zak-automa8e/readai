@@ -10,6 +10,8 @@ const DiscoverStore = require('./supabase/discoverStore');
 const FeedbackStore = require('./supabase/feedbackStore');
 const TombstoneStore = require('./supabase/tombstoneStore');
 const ReadingStore = require('./supabase/readingStore');
+const OutlineStore = require('./supabase/outlineStore');
+const CoverageStore = require('./supabase/coverageStore');
 
 class SupabaseService {
   async getBookById(bookId) {
@@ -94,6 +96,13 @@ class SupabaseService {
 
     this.initialized = true;
     logger.info('Supabase service initialized successfully');
+  }
+
+  // Signing in stores the user's session on the client, so it must not be one that runs queries
+  authClient() {
+    return createClient(config.supabase.url, config.supabase.serviceKey, {
+      auth: { autoRefreshToken: false, persistSession: false }
+    });
   }
 
   checkInitialized() {
@@ -437,7 +446,7 @@ class SupabaseService {
 }
 
 // Each store is one group of queries; its methods run on this instance (this.supabase, this.adminClient)
-for (const Store of [PageStore, ExtractionStore, ListeningStore, ActivityStore, SharingStore, DiscoverStore, FeedbackStore, TombstoneStore, ReadingStore]) {
+for (const Store of [PageStore, ExtractionStore, ListeningStore, ActivityStore, SharingStore, DiscoverStore, FeedbackStore, TombstoneStore, ReadingStore, OutlineStore, CoverageStore]) {
   for (const name of Object.getOwnPropertyNames(Store.prototype)) {
     if (name !== 'constructor') Object.defineProperty(SupabaseService.prototype, name, Object.getOwnPropertyDescriptor(Store.prototype, name));
   }

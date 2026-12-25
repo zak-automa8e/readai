@@ -179,14 +179,13 @@ class ActivityStore {
 
   async getConversationMessages(conversationId) {
     try {
-      const { data, error } = await this.supabase
+      // Read in pages: one request returns at most 1000 rows, which would drop the newest
+      return await this.selectAll(() => this.supabase
         .from('ai_messages')
         .select('*')
         .eq('conversation_id', conversationId)
-        .order('created_at', { ascending: true });
-
-      if (error) throw error;
-      return data;
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true }));
     } catch (error) {
       logger.error('Error fetching conversation messages:', error);
       throw error;

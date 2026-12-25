@@ -2,6 +2,7 @@ const supabaseService = require('../services/supabaseService');
 const extractionService = require('../services/extraction/extractionService');
 const segmentAudioService = require('../services/audio/segmentAudioService');
 const windowService = require('../services/audio/windowService');
+const coverageService = require('../services/audio/coverageService');
 const creditPause = require('../services/audio/creditPause');
 const listenerSettings = require('../services/audio/listenerSettings');
 const bookModeService = require('../services/bookModeService');
@@ -107,6 +108,21 @@ const segmentsController = {
     } catch (error) {
       logger.error('Error in getSegments:', error);
       return res.status(500).json({ error: 'SEGMENTS_FAILED', message: 'Failed to read the segments.' });
+    }
+  },
+
+  /**
+   * GET /api/books/:bookId/coverage
+   * The pages already voiced in the book's narrator voice. Read-only: nothing is queued or counted.
+   */
+  async getCoverage(req, res) {
+    try {
+      const book = await pdfAccess.loadReadableBook(res, req.user.id, req.params.bookId);
+      if (!book) return undefined;
+      return res.json(await coverageService.readerCoverage(req.user.id, book));
+    } catch (error) {
+      logger.error('Error in getCoverage:', error);
+      return res.status(500).json({ error: 'COVERAGE_FAILED', message: 'Failed to read the recorded pages.' });
     }
   },
 

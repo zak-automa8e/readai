@@ -76,7 +76,7 @@ const login = async (req, res) => {
     }
 
     // Use Supabase to sign in user
-    const { data, error } = await supabaseService.supabase.auth.signInWithPassword({
+    const { data, error } = await supabaseService.authClient().auth.signInWithPassword({
       email,
       password
     });
@@ -132,7 +132,7 @@ const refreshSession = async (req, res) => {
       });
     }
 
-    const { data, error } = await supabaseService.supabase.auth.refreshSession({
+    const { data, error } = await supabaseService.authClient().auth.refreshSession({
       refresh_token
     });
 

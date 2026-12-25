@@ -26,6 +26,16 @@ export function loadPosition(bookId: string, serverPage?: number): ReadingPositi
   return { page: server || 1, seq: null, furthest: server };
 }
 
+/** No position saved yet, here or on the server (a new library row holds page 1 and no read time). */
+export function isFirstOpen(bookId: string, serverPage?: number, serverReadAt?: string) {
+  if ((serverPage ?? 0) > 1 || serverReadAt) return false;
+  try {
+    return localStorage.getItem(key(bookId)) === null;
+  } catch {
+    return true;
+  }
+}
+
 export function storePosition(bookId: string, position: { page: number; seq: number | null }) {
   try {
     const furthest = Math.max(loadPosition(bookId).furthest, position.page);

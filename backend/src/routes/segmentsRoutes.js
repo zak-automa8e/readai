@@ -7,6 +7,7 @@ const segmentsController = require('../controllers/segmentsController');
 const router = express.Router();
 
 router.get('/:bookId/segments', authenticateUser, playbackUserLimiter, segmentsController.getSegments);
+router.get('/:bookId/coverage', authenticateUser, playbackUserLimiter, segmentsController.getCoverage);
 router.post('/:bookId/listen', authenticateUser, playbackUserLimiter, segmentsController.listen);
 router.post('/:bookId/listen/wait', authenticateUser, playbackUserLimiter, segmentsController.waitForClips);
 

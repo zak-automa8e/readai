@@ -10,6 +10,7 @@
 
 const config = require('../src/config');
 const supabaseService = require('../src/services/supabaseService');
+const { safeDownload } = require('../src/utils/safeFetch');
 
 const apply = process.argv.includes('--apply');
 const SOURCE = 'readai-media';
@@ -87,7 +88,7 @@ async function main() {
   // The point of the move: no old public link opens any more
   let stillOpen = 0;
   for (const book of uploads) {
-    const response = await fetch(book.pdf_url, { method: 'HEAD' });
+    const response = await safeDownload(book.pdf_url, { method: 'HEAD' });
     if (response.ok) stillOpen++;
     console.log(`old URL  HTTP ${response.status}  ${book.id}`);
   }

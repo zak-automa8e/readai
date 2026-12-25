@@ -75,7 +75,7 @@ export const READER = defineCopy({
   volume: "مستوى الصوت", mute: "كتم الصوت", unmute: "إلغاء الكتم",
   voice: {
     label: "صوت القراءة", placeholder: "الصوت", tip: "صوت القراءة: من يقرأ لك الكتاب",
-    base: "الصوت الأساسي (", baseEnd: ")", isDefault: " (الافتراضي)", create: "إنشاء صوت…",
+    base: "الصوت الأساسي (", baseEnd: ")", isDefault: " (المفضّل)", create: "إنشاء صوت…",
     bookVoice: "صوت الكتاب: {name}", bookVoiceUnnamed: "صوت الكتاب",
     bookVoiceTip: "الصفحات المسجَّلة مسبقًا بصوت الكتاب تُشغَّل مجانًا، أما أصواتك فتُنشئ صوتًا جديدًا يُحتسب من دقائقك اليومية.",
   },

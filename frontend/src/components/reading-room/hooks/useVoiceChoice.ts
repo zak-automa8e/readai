@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { voicePersonaService } from "@/services/voicePersonaService";
 import type { Book } from "@/contexts/BooksContext";
 
-export const BASE_VOICE_NAME = 'Zephyr';
+export const BASE_VOICE_NAME = 'Sadaltager';
 export const BASE_VOICE_OPTION = 'base-voice';
 /** The voice the book was shared in. Sent to the server as the voicePersonaId; it is not a persona. */
 export const BOOK_NARRATOR_OPTION = 'book-narrator';

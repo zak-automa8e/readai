@@ -34,21 +34,21 @@ export const ReadingRoom = () => {
         className="min-h-0"
       >
         <ResizablePanel
-          id="rail"
+          id="ai"
           order={1}
-          ref={panes.railRef}
+          ref={panes.aiRef}
           collapsible
-          {...PANE_SIZES.rail}
-          onCollapse={panes.onRailCollapse}
-          onExpand={panes.onRailExpand}
+          {...PANE_SIZES.ai}
+          onCollapse={panes.onAICollapse}
+          onExpand={panes.onAIExpand}
           className="bg-card"
         >
           {/* Both views stay mounted so collapsing never resets pane state */}
-          <div className={panes.railCollapsed ? "hidden" : "h-full"}>
-            <LeftRail />
+          <div className={panes.aiCollapsed ? "hidden" : "h-full"}>
+            <AIPane />
           </div>
-          <div className={panes.railCollapsed ? "h-full" : "hidden"}>
-            <RailStrip />
+          <div className={panes.aiCollapsed ? "h-full" : "hidden"}>
+            <AIStrip />
           </div>
         </ResizablePanel>
 
@@ -63,20 +63,20 @@ export const ReadingRoom = () => {
         <ResizableHandle onDragging={panes.onDividerDragging} />
 
         <ResizablePanel
-          id="ai"
+          id="rail"
           order={3}
-          ref={panes.aiRef}
+          ref={panes.railRef}
           collapsible
-          {...PANE_SIZES.ai}
-          onCollapse={panes.onAICollapse}
-          onExpand={panes.onAIExpand}
+          {...PANE_SIZES.rail}
+          onCollapse={panes.onRailCollapse}
+          onExpand={panes.onRailExpand}
           className="bg-card"
         >
-          <div className={panes.aiCollapsed ? "hidden" : "h-full"}>
-            <AIPane />
+          <div className={panes.railCollapsed ? "hidden" : "h-full"}>
+            <LeftRail />
           </div>
-          <div className={panes.aiCollapsed ? "h-full" : "hidden"}>
-            <AIStrip />
+          <div className={panes.railCollapsed ? "h-full" : "hidden"}>
+            <RailStrip />
           </div>
         </ResizablePanel>
       </ResizablePanelGroup>

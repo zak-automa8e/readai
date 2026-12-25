@@ -2,6 +2,7 @@ import { Headphones, BookOpen, Star } from "lucide-react";
 import type { PublicBook } from "@/services/discoverService";
 import { decimal, num, useT } from "@/i18n";
 import { categoryLabel } from "./categoryLabel";
+import { AudioReady } from "./AudioReady";
 
 /** Average and count, or a plain "No ratings yet". */
 export const RatingLine = ({ book }: { book: PublicBook }) => {
@@ -78,6 +79,7 @@ export function PublicBookCard({ book, inLibrary, onOpen }: PublicBookCardProps)
       {book.sharedBy && (
         <p className="truncate text-[12.5px] text-muted-foreground">{t.sharedBy} <bdi>{book.sharedBy}</bdi></p>
       )}
+      <AudioReady book={book} maxRanges={2} />
     </article>
   );
 }

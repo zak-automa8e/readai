@@ -2,7 +2,6 @@ const { spawn } = require('child_process');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const fetch = require('node-fetch');
 const supabaseService = require('./supabaseService');
 const logger = require('../utils/logger');
 
@@ -31,21 +30,6 @@ class ThumbnailService {
       // Best-effort cleanup
       try { await fs.promises.rm(tmpDir, { recursive: true, force: true }); } catch {}
     }
-  }
-
-  /**
-   * Generate thumbnail from a PDF URL
-   * @param {string} pdfUrl
-   * @param {Object} opts { userId, bookId }
-   * @returns {Promise<string>} public URL of thumbnail
-   */
-  static async generateFromUrl(pdfUrl, { userId, bookId }) {
-    const resp = await fetch(pdfUrl);
-    if (!resp.ok) {
-      throw new Error(`Failed to fetch PDF for thumbnail: ${resp.status} ${resp.statusText}`);
-    }
-    const buffer = Buffer.from(await resp.arrayBuffer());
-    return this.generateFromBuffer(buffer, { userId, bookId });
   }
 
   static async #renderFirstPage(inputPath, outputBase) {

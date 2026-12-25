@@ -4,12 +4,10 @@ import { Button } from "./ui/button";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
 import { Textarea } from "./ui/textarea";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { Alert, AlertDescription } from "./ui/alert";
 import { Badge } from "./ui/badge";
 import { 
   Upload, 
-  Link, 
   FileText, 
   X, 
   Check, 
@@ -34,7 +32,6 @@ interface AddBookModalProps {
 }
 
 type UploadState = 'idle' | 'fileSelected' | 'uploading' | 'success' | 'error';
-type UploadMethod = 'file' | 'url';
 
 interface SelectedFileInfo {
   file: File;
@@ -50,21 +47,19 @@ interface BookMetadata {
 }
 
 export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
-  const { uploadPDF, addBook, setCurrentBook } = useBooks();
+  const { uploadPDF, setCurrentBook } = useBooks();
   const navigate = useNavigate();
   const { dialogs, common, lang, dir } = useT();
   const t = dialogs.add;
   
   // Core state
   const [uploadState, setUploadState] = useState<UploadState>('idle');
-  const [uploadMethod, setUploadMethod] = useState<UploadMethod>('file');
   const [selectedFile, setSelectedFile] = useState<SelectedFileInfo | null>(null);
   const [metadata, setMetadata] = useState<BookMetadata>({
     title: '',
     author: '',
     description: ''
   });
-  const [urlInput, setUrlInput] = useState('');
   const [mode, setMode] = useState<BookMode>('read');
   const [errorMessage, setErrorMessage] = useState('');
   const [uploadedBook, setUploadedBook] = useState<Book | null>(null);
@@ -82,10 +77,8 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
   // Reset modal state
   const resetModal = useCallback(() => {
     setUploadState('idle');
-    setUploadMethod('file');
     setSelectedFile(null);
     setMetadata({ title: '', author: '', description: '' });
-    setUrlInput('');
     setMode('read');
     setErrorMessage('');
     setUploadedBook(null);
@@ -169,55 +162,6 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
     }
   };
 
-  // Handle URL upload
-  const handleUrlUpload = async () => {
-    if (!urlInput.trim()) return;
-
-    setUploadState('uploading');
-    setErrorMessage('');
-
-    try {
-      // Validate URL format
-      let urlStr = urlInput.trim();
-      
-      // Handle Google Drive URLs by converting to direct download links
-      if (urlStr.includes('drive.google.com')) {
-        let fileId = '';
-        if (urlStr.includes('/file/d/')) {
-          fileId = urlStr.split('/file/d/')[1].split('/')[0];
-        } else if (urlStr.includes('id=')) {
-          fileId = urlStr.split('id=')[1].split('&')[0];
-        }
-        if (fileId) {
-          urlStr = `https://drive.google.com/uc?export=download&id=${fileId}`;
-        }
-      }
-      
-      const url = new URL(urlStr);
-      
-      // Extract filename from URL or use default
-      const urlPath = url.pathname;
-      const filename = urlPath.split('/').pop() || 'Downloaded PDF';
-      const title = filename.replace(/\.pdf$/i, '');
-
-      // Create book from URL using the backend API
-      const bookId = await addBook({
-        title,
-        pdf_url: urlStr,
-        pdf_source: 'url',
-        mode,
-      });
-
-      // Note: For URL uploads, we don't get the full book object back immediately
-      // so we'll show a simplified success state
-      setUploadState('success');
-    } catch (error) {
-      const message = error instanceof Error ? error.message : t.urlFailed;
-      setErrorMessage(message);
-      setUploadState('error');
-    }
-  };
-
   // Handle view book
   const handleViewBook = () => {
     if (uploadedBook) {
@@ -234,75 +178,29 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
 
   // Render different stages
   const renderIdleState = () => (
-    <Tabs value={uploadMethod} dir={dir} onValueChange={(value) => setUploadMethod(value as UploadMethod)} className="w-full">
-      <TabsList className="grid w-full grid-cols-2">
-        <TabsTrigger value="file" className="flex items-center gap-2">
-          <Upload className="h-4 w-4" />
-          {t.tabFile}
-        </TabsTrigger>
-        <TabsTrigger value="url" className="flex items-center gap-2">
-          <Link className="h-4 w-4" />
-          {t.tabUrl}
-        </TabsTrigger>
-      </TabsList>
-      
-      <TabsContent value="file" className="mt-6">
-        <div className="space-y-4">
-          <div className="text-sm text-muted-foreground">
-            {t.chooseFile}
-          </div>
-          <Button
-            variant="outline"
-            className="relative overflow-hidden w-full h-24 border-dashed"
-            size="lg"
-            onClick={() => fileInputRef.current?.click()}
-          >
-            <div className="flex flex-col items-center">
-              <Upload className="h-6 w-6 mb-2" />
-              <span>{t.selectPdf}</span>
-            </div>
-          </Button>
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".pdf"
-            onChange={handleFileSelect}
-            className="hidden"
-          />
+    <div className="space-y-4" dir={dir}>
+      <div className="text-sm text-muted-foreground">
+        {t.chooseFile}
+      </div>
+      <Button
+        variant="outline"
+        className="relative overflow-hidden w-full h-24 border-dashed"
+        size="lg"
+        onClick={() => fileInputRef.current?.click()}
+      >
+        <div className="flex flex-col items-center">
+          <Upload className="h-6 w-6 mb-2" />
+          <span>{t.selectPdf}</span>
         </div>
-      </TabsContent>
-      
-      <TabsContent value="url" className="mt-6">
-        <div className="space-y-4">
-          <div className="text-sm text-muted-foreground">
-            {t.urlHelp}
-          </div>
-          <div className="flex gap-2">
-            <Input
-              type="url"
-              placeholder={t.urlPlaceholder}
-              value={urlInput}
-              onChange={(e) => setUrlInput(e.target.value)}
-              className="flex-1 min-w-0"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && urlInput.trim()) {
-                  handleUrlUpload();
-                }
-              }}
-            />
-            <Button
-              onClick={handleUrlUpload}
-              disabled={!urlInput.trim()}
-              className="flex-shrink-0"
-            >
-              <Plus className="h-4 w-4 me-2" />
-              {t.add}
-            </Button>
-          </div>
-          <BookModeChoice value={mode} onChange={setMode} />
-        </div>
-      </TabsContent>
-    </Tabs>
+      </Button>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".pdf"
+        onChange={handleFileSelect}
+        className="hidden"
+      />
+    </div>
   );
 
   const renderFileSelectedState = () => (
@@ -397,7 +295,7 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
       <div>
         <h3 className="font-medium text-lg">{t.uploading}</h3>
         <p className="text-muted-foreground text-sm">
-          {uploadMethod === 'file' ? t.waitFile : t.waitUrl}
+          {t.waitFile}
         </p>
       </div>
       <div className="text-xs text-muted-foreground">
@@ -476,11 +374,7 @@ export function AddBookModal({ isOpen, onClose }: AddBookModalProps) {
       <div className="flex flex-col gap-2">
         <Button 
           onClick={() => {
-            if (uploadMethod === 'file') {
-              setUploadState('fileSelected');
-            } else {
-              setUploadState('idle');
-            }
+            setUploadState(selectedFile ? 'fileSelected' : 'idle');
             setErrorMessage('');
           }}
           className="gap-2"

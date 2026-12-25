@@ -24,8 +24,7 @@ const mapMessages = (items: ChatConversationResponseMessage[] = []): ChatMessage
   }));
 
 /**
- * The book's single Gemini conversation: init (get-or-create), one-time upload of the book, cache
- * extension and `send`. Lifted out of ChatWindow so the Chat and Explain tabs share one history and
+ * The book's single conversation: init (get-or-create), preparing the book, and `send`. Lifted out of ChatWindow so the Chat and Explain tabs share one history and
  * the state survives tab switches and pane collapse.
  */
 export const useBookConversation = (book: Book | null) => {
@@ -217,11 +216,15 @@ export const useBookConversation = (book: Book | null) => {
         return reply;
       } catch (error) {
         const reason = error instanceof Error ? error.message : copy().noResponse;
+        const known: Record<string, string> = {
+          CHAT_DAILY_LIMIT_REACHED: copy().dailyLimit,
+          BOOK_TOO_LARGE_FOR_CHAT: copy().bookTooLarge,
+        };
         setMessages(prev => [
           ...prev,
           {
             id: `${Date.now() + 3}`,
-            content: reason === "CHAT_DAILY_LIMIT_REACHED" ? copy().dailyLimit : copy().sorry(reason),
+            content: known[reason] ?? copy().sorry(reason),
             sender: "assistant",
             timestamp: new Date(),
           },

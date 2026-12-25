@@ -7,16 +7,13 @@ jest.mock('../../src/middleware/authMiddleware', () => ({
   },
 }));
 jest.mock('../../src/services/llm', () => ({ extractBlocks: jest.fn(), synthesize: jest.fn() }));
-jest.mock('../../src/services/geminiDocumentService', () => ({
-  generateWithFile: jest.fn(),
-  getDocumentChatSystemInstruction: () => 'system',
-}));
+jest.mock('../../src/services/chat/bookChatService', () => ({ answer: jest.fn(), BookTooLargeError: class extends Error {} }));
 
 const express = require('express');
 const request = require('supertest');
 const db = require('../../src/services/supabaseService');
 const llm = require('../../src/services/llm');
-const gemini = require('../../src/services/geminiDocumentService');
+const chat = require('../../src/services/chat/bookChatService');
 
 const app = express();
 app.use(express.json());
@@ -25,7 +22,7 @@ app.use('/api/chat', require('../../src/routes/chatRoutes'));
 
 const BOOK = 'b0000000-0000-4000-8000-000000000001';
 const pcm = (seconds) => ({ pcm: Buffer.alloc(seconds * 48000), sampleRate: 24000, channels: 1, bitsPerSample: 16, usage: {} });
-const ANSWER = { text: 'answer', tokensUsed: { prompt: 1, candidates: 1, cached: 0, total: 2 } };
+const ANSWER = { text: 'answer', tokensUsed: { prompt: 1, candidates: 1, cached: 0, total: 2 }, costUsd: 0.001 };
 
 let user = 0;
 let owner;
@@ -52,13 +49,13 @@ beforeEach(() => {
     getPageAudioByBookAndNumber: jest.fn(async () => null),
     saveAudioFile: jest.fn(async () => 'https://public.test/page.wav'),
     savePageAudio: jest.fn(),
-    getConversationById: jest.fn(async () => ({ id: 'c1', user_id: owner, gemini_file_uri: 'files/1' })),
+    getConversationById: jest.fn(async () => ({ id: 'c1', user_id: owner, book_id: BOOK })),
     getConversationMessages: jest.fn(async () => []),
     createMessage: jest.fn(async () => ({ id: 'm1' })),
   });
   llm.extractBlocks.mockResolvedValue({ blocks: [{ role: 'body', text: 'words' }] });
   llm.synthesize.mockResolvedValue(pcm(10));
-  gemini.generateWithFile.mockResolvedValue(ANSWER);
+  chat.answer.mockResolvedValue(ANSWER);
 });
 
 describe('legacy page routes', () => {
@@ -117,7 +114,7 @@ describe('legacy page routes', () => {
 });
 
 describe('chat daily cap', () => {
-  it.each([['free', 5], ['basic', 20], ['pro', 50]])('%s plan: %i questions, then 429', async (plan, cap) => {
+  it.each([['free', 20], ['basic', 50], ['pro', 100]])('%s plan: %i questions, then 429', async (plan, cap) => {
     subscribe(plan);
     for (let i = 0; i < cap - 1; i++) db.state.chatUsage.push({ user_id: owner, usage_date: db.state.today });
 
@@ -126,18 +123,19 @@ describe('chat daily cap', () => {
 
     expect(res.status).toBe(429);
     expect(res.body).toMatchObject({ error: 'CHAT_DAILY_LIMIT_REACHED', limit: cap });
-    expect(gemini.generateWithFile).toHaveBeenCalledTimes(1);
+    expect(chat.answer).toHaveBeenCalledTimes(1);
   });
 
   it('holds the cap for parallel requests', async () => {
+    for (let i = 0; i < 15; i++) db.state.chatUsage.push({ user_id: owner, usage_date: db.state.today });
     const results = await Promise.all(Array.from({ length: 8 }, ask));
 
     expect(results.filter((r) => r.status === 200)).toHaveLength(5);
-    expect(gemini.generateWithFile).toHaveBeenCalledTimes(5);
+    expect(chat.answer).toHaveBeenCalledTimes(5);
   });
 
   it('does not count a question whose model call failed', async () => {
-    gemini.generateWithFile.mockRejectedValueOnce(new Error('model down'));
+    chat.answer.mockRejectedValueOnce(new Error('model down'));
 
     expect((await ask()).status).toBeGreaterThanOrEqual(500);
     expect(db.state.chatUsage).toHaveLength(0);
@@ -147,6 +145,6 @@ describe('chat daily cap', () => {
     db.recordChatQuestion.mockRejectedValue(new Error('function does not exist'));
 
     expect((await ask()).status).toBe(503);
-    expect(gemini.generateWithFile).not.toHaveBeenCalled();
+    expect(chat.answer).not.toHaveBeenCalled();
   });
 });

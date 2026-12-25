@@ -20,13 +20,41 @@ const OPTIONS: { value: BookMode; Icon: typeof BookOpen }[] = [
   { value: "listen", Icon: Headphones },
 ];
 
+interface ListenConfirmProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onConfirm: () => void;
+}
+
+/** What switching a book to Listen asks first. */
+export const ListenConfirm = ({ open, onOpenChange, onConfirm }: ListenConfirmProps) => {
+  const { reader: { room: { mode: t } }, common } = useT();
+
+  return (
+    <AlertDialog open={open} onOpenChange={onOpenChange}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>{t.confirmTitle}</AlertDialogTitle>
+          <AlertDialogDescription>
+            {t.confirmBody}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{common.cancel}</AlertDialogCancel>
+          <AlertDialogAction onClick={onConfirm}>{t.listen}</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+};
+
 /**
  * Read | Listen for this reader (spec O1, O14). Listen asks first, since it starts preparing the
  * book's text; Read switches at once and keeps the audio made so far.
  */
 export const ModeSwitch = () => {
   const { mode, switchMode } = useReadingRoom();
-  const { reader: { room }, common } = useT();
+  const { reader: { room } } = useT();
   const t = room.mode;
   const [confirming, setConfirming] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -74,20 +102,7 @@ export const ModeSwitch = () => {
         ))}
       </div>
 
-      <AlertDialog open={confirming} onOpenChange={setConfirming}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{t.confirmTitle}</AlertDialogTitle>
-            <AlertDialogDescription>
-              {t.confirmBody}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{common.cancel}</AlertDialogCancel>
-            <AlertDialogAction onClick={() => void apply("listen")}>{t.listen}</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ListenConfirm open={confirming} onOpenChange={setConfirming} onConfirm={() => void apply("listen")} />
     </>
   );
 };

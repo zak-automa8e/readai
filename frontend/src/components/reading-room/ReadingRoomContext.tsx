@@ -10,9 +10,10 @@ import { useSegmentPlayback } from "./hooks/useSegmentPlayback";
 import { useBookProcessing, type PlayerKind } from "./hooks/useBookProcessing";
 import { useReadingHeartbeat } from "./hooks/useReadingHeartbeat";
 import { useStartOnArrival } from "./hooks/useStartOnArrival";
+import { useListenFrom } from "./hooks/useListenFrom";
 import type { BookMode, ProcessingStatus } from "@/types/segments";
 import { listeningService } from "@/services/listeningService";
-import { loadPosition, storePosition } from "./readingPosition";
+import { isFirstOpen, loadPosition, storePosition } from "./readingPosition";
 
 const SAVE_POSITION_MS = 2000;
 /** Stands in for the page element while the reader is closed. */
@@ -60,18 +61,23 @@ type PagePlayback = ReturnType<typeof usePageAudio> & { kind: "legacy" };
 type SegmentPlayback = ReturnType<typeof useSegmentPlayback>;
 /** Either player, plus the voice choice; `kind` tells the segment player's extras apart. */
 type PlaybackValue = (PagePlayback | SegmentPlayback) &
-  ReturnType<typeof useVoiceChoice> & { player: PlayerKind; processing: ProcessingStatus | null };
+  ReturnType<typeof useVoiceChoice> &
+  ReturnType<typeof useListenFrom> & { player: PlayerKind; processing: ProcessingStatus | null };
 
 const ReadingRoomContext = createContext<ReadingRoomValue | undefined>(undefined);
 const PlaybackContext = createContext<PlaybackValue | undefined>(undefined);
 
 export const ReadingRoomProvider = ({ children }: { children: ReactNode }) => {
-  const { currentBook, setCurrentBook, setBookMode } = useBooks();
+  const { currentBook, setCurrentBook, setBookMode, markRead } = useBooks();
   // Off the reader (mini player) the canvas, panes and page element do not exist
   const { onReader, reportPlaying } = usePlaybackHost();
 
   const [pageNumber, setPageNumber] = useState(1);
   const [resumeSeq, setResumeSeq] = useState<number | null>(null);
+  // Read before anything is saved for this book
+  const [firstOpen] = useState(() =>
+    currentBook ? isFirstOpen(currentBook.id, currentBook.last_read_page, currentBook.last_read_at) : false
+  );
   /** The page being restored for a newly opened book: not saved back until it is on screen. */
   const restoringPageRef = useRef<number | null>(null);
   const { fitMode, setFitMode, zoomScale, setZoomScale } = useViewPrefs(currentBook?.id);
@@ -181,11 +187,15 @@ export const ReadingRoomProvider = ({ children }: { children: ReactNode }) => {
   // Remember the position: in this browser at once, on the server shortly after (and on leaving)
   const pendingSaveRef = useRef<{ bookId: string; page: number } | null>(null);
   const saveTimerRef = useRef(0);
+  const markReadRef = useRef(markRead);
+  markReadRef.current = markRead;
   const flushSave = useCallback(() => {
     window.clearTimeout(saveTimerRef.current);
     const pending = pendingSaveRef.current;
     pendingSaveRef.current = null;
-    if (pending) listeningService.saveReadingPosition(pending.bookId, pending.page).catch(() => {});
+    if (!pending) return;
+    markReadRef.current(pending.bookId, pending.page);
+    listeningService.saveReadingPosition(pending.bookId, pending.page).catch(() => {});
   }, []);
   const currentSeq = segmentAudio.currentSeq;
   const currentSeqRef = useRef(currentSeq);
@@ -248,6 +258,19 @@ export const ReadingRoomProvider = ({ children }: { children: ReactNode }) => {
   goToPageRef.current = audio.goToPage;
   const goToPage = useCallback((page: number) => goToPageRef.current(page), []);
 
+  const listenFrom = useListenFrom({
+    firstOpen,
+    mode,
+    switchMode,
+    player,
+    isLoadingPersonas: voice.isLoadingPersonas,
+    pageNumber,
+    goToPage,
+    setVoiceChoice: voice.setVoiceChoice,
+    active: carryOnLeave,
+    play: segmentAudio.handleReadPage,
+  });
+
   const room = useMemo<ReadingRoomValue | undefined>(
     () =>
       currentBook
@@ -299,7 +322,7 @@ export const ReadingRoomProvider = ({ children }: { children: ReactNode }) => {
   );
 
   // Playback changes several times a second while audio plays; only the now-playing bar reads it.
-  const playback: PlaybackValue = { ...audio, ...voice, player, processing };
+  const playback: PlaybackValue = { ...audio, ...voice, ...listenFrom, player, processing };
 
   // Don't render anything if no book (useEffect above will handle redirect)
   if (!room) {

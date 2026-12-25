@@ -62,7 +62,6 @@ interface BooksContextType {
   /** True once the library has been fetched for the signed-in user (empty or not). */
   libraryLoaded: boolean;
   error: string | null;
-  addBook: (bookData: Omit<Book, 'id' | 'uploadDate'>) => Promise<string>;
   removeBook: (id: string) => Promise<void>;
   updateBook: (id: string, updates: Partial<Omit<Book, 'id' | 'uploadDate'>>) => Promise<void>;
   getBookById: (id: string) => Book | undefined;
@@ -72,6 +71,8 @@ interface BooksContextType {
   /** Owner only: makes the book public or private on the server, then in the library. Rejects with the server's message. */
   setBookSharing: (id: string, update: SharingUpdate, narratorName?: string) => Promise<void>;
   refreshLibrary: () => Promise<void>;
+  /** Records in the library that a position was just saved, so "Recently read" follows along. */
+  markRead: (id: string, page: number) => void;
 }
 
 const BooksContext = createContext<BooksContextType | undefined>(undefined);
@@ -227,95 +228,6 @@ export function BooksProvider({ children }: { children: React.ReactNode }) {
     }
   }, [books.length]);
 
-  const addBook = async (bookData: Omit<Book, 'id' | 'uploadDate'>): Promise<string> => {
-    if (!user || !session) {
-      throw new Error('User must be authenticated to add books');
-    }
-
-    try {
-      setLoading(true);
-      
-      // Create book in backend
-      const response = await apiService.createBook({
-        title: bookData.title,
-        author: bookData.author,
-        description: bookData.description,
-        pdf_url: bookData.pdf_url,
-        pdf_source: bookData.pdf_source || 'upload',
-        thumbnail_url: bookData.thumbnail_url,
-        total_pages: bookData.total_pages,
-        mode: bookData.mode
-      });
-
-      if (response.success) {
-        // Transform and add to local state
-        const newBook: Book = {
-          id: response.book.id,
-          title: response.book.title,
-          author: response.book.author,
-          description: response.book.description,
-          uploadDate: new Date(response.book.created_at),
-          pdf_url: response.book.pdf_url,
-          pdf_source: response.book.pdf_source,
-          has_pdf: Boolean(response.book.pdf_path || response.book.pdf_url),
-          is_owner: true,
-          visibility: 'private',
-          thumbnail_url: response.book.thumbnail_url,
-          total_pages: response.book.total_pages,
-          processing_status: response.book.processing_status,
-          created_at: response.book.created_at,
-          updated_at: response.book.updated_at,
-          mode: response.book.mode,
-          // Include local data if provided
-          pdfData: bookData.pdfData,
-          defaultCover: bookData.defaultCover,
-        };
-
-        setBooks(prevBooks => [...prevBooks, newBook]);
-        
-        toast({
-          title: copy().success,
-          description: copy().bookAdded,
-        });
-
-        // Background refresh: poll for thumbnail_url update up to ~30s
-        try {
-          const start = Date.now();
-          const poll = async () => {
-            // Stop after 30s
-            if (Date.now() - start > 30000) return;
-            await refreshLibrary();
-            const updated = (prevId: string) => {
-              const b = books.find(x => x.id === prevId);
-              return b?.thumbnail_url;
-            };
-            if (!updated(newBook.id)) {
-              await new Promise(r => setTimeout(r, 2000));
-              await poll();
-            }
-          };
-          // Fire and forget
-          poll().catch(() => {});
-        } catch {}
-
-        return newBook.id;
-      } else {
-        throw new Error(copy().createFailed);
-      }
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : copy().addFailed;
-      setError(errorMessage);
-      toast({
-        title: copy().error,
-        description: errorMessage,
-        variant: "destructive"
-      });
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  };
-
   const uploadPDF = async (file: File, metadata: UploadMetadata): Promise<Book> => {
     if (!user || !session) {
       throw new Error('User must be authenticated to upload PDFs');
@@ -352,24 +264,6 @@ export function BooksProvider({ children }: { children: React.ReactNode }) {
           title: copy().success,
           description: copy().pdfUploaded,
         });
-
-        // Background refresh: poll for thumbnail_url update up to ~30s
-        try {
-          const start = Date.now();
-          const poll = async () => {
-            if (Date.now() - start > 30000) return;
-            await refreshLibrary();
-            const updated = (prevId: string) => {
-              const b = books.find(x => x.id === prevId);
-              return b?.thumbnail_url;
-            };
-            if (!updated(newBook.id)) {
-              await new Promise(r => setTimeout(r, 2000));
-              await poll();
-            }
-          };
-          poll().catch(() => {});
-        } catch {}
 
         return newBook;
       } else {
@@ -479,6 +373,11 @@ export function BooksProvider({ children }: { children: React.ReactNode }) {
     setCurrentBook(prev => (prev?.id === id ? { ...prev, mode } : prev));
   };
 
+  const markRead = (id: string, page: number) => {
+    const last_read_at = new Date().toISOString();
+    setBooks(prevBooks => prevBooks.map(book => (book.id === id ? { ...book, last_read_page: page, last_read_at } : book)));
+  };
+
   return (
     <BooksContext.Provider value={{
       currentBook,
@@ -487,7 +386,6 @@ export function BooksProvider({ children }: { children: React.ReactNode }) {
       loading,
       libraryLoaded,
       error,
-      addBook,
       removeBook,
       updateBook,
       getBookById,
@@ -495,6 +393,7 @@ export function BooksProvider({ children }: { children: React.ReactNode }) {
       setBookMode,
       setBookSharing,
       refreshLibrary,
+      markRead,
     }}>
       {children}
     </BooksContext.Provider>

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -30,6 +30,15 @@ export const VoiceCreationModal = ({ open, onOpenChange, onSuccess, initialData 
     const [audioUrl, setAudioUrl] = useState<string | null>(null);
     const [isPlaying, setIsPlaying] = useState(false);
     const [audioElement, setAudioElement] = useState<HTMLAudioElement | null>(null);
+    const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+    // Bumped whenever the preview goes stale, so a late reply is ignored
+    const previewRun = useRef(0);
+
+    const clearPreview = () => {
+        previewRun.current += 1;
+        setAudioUrl(null);
+        setAudioBlob(null);
+    };
 
     const [formData, setFormData] = useState<{
         name: string;
@@ -69,7 +78,7 @@ export const VoiceCreationModal = ({ open, onOpenChange, onSuccess, initialData 
                     emotion: "calm"
                 });
             }
-            setAudioUrl(null);
+            clearPreview();
         }
     }, [open, initialData]);
 
@@ -93,6 +102,7 @@ export const VoiceCreationModal = ({ open, onOpenChange, onSuccess, initialData 
 
         try {
             setPreviewLoading(true);
+            const run = previewRun.current;
             const blob = await voicePersonaService.previewVoice({
                 base_voice_name: formData.base_voice_name,
                 pace: formData.pace,
@@ -100,6 +110,7 @@ export const VoiceCreationModal = ({ open, onOpenChange, onSuccess, initialData 
                 emotion: formData.emotion
             });
 
+            if (run !== previewRun.current) return;
             setAudioBlob(blob); // Store for saving
             const url = URL.createObjectURL(blob);
             setAudioUrl(url);
@@ -120,8 +131,6 @@ export const VoiceCreationModal = ({ open, onOpenChange, onSuccess, initialData 
             setPreviewLoading(false);
         }
     };
-
-    const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
 
     // Helpers
     const blobToBase64 = (blob: Blob): Promise<string> => {
@@ -152,7 +161,9 @@ export const VoiceCreationModal = ({ open, onOpenChange, onSuccess, initialData 
                 preview_audio = await blobToBase64(audioBlob);
             }
 
-            const payload = { ...formData, preview_audio };
+            const settingsChanged = initialData
+                && (['base_voice_name', 'pace', 'tone', 'emotion'] as const).some((key) => formData[key] !== initialData[key]);
+            const payload = { ...formData, preview_audio: preview_audio ?? (settingsChanged ? null : undefined) };
 
             if (initialData) {
                 await voicePersonaService.updatePersona(initialData.id, payload);
@@ -175,7 +186,7 @@ export const VoiceCreationModal = ({ open, onOpenChange, onSuccess, initialData 
     const handleChange = (field: string, value: any) => {
         setFormData(prev => ({ ...prev, [field]: value }));
         if (field !== 'name' && field !== 'description') {
-            setAudioUrl(null); // Invalidate preview
+            clearPreview();
         }
     };
 

@@ -10,6 +10,7 @@ export const READER_VIEW = defineCopy({
     private: "The owner made this book private.", cannotOpen: "This book's PDF could not be opened.",
     privateNote: "Your notes and progress are kept in your library.", tryAgain: "Try again in a moment.",
     back: "Back to Library",
+    listenFrom: (page: number) => `Listen from page ${page}`,
   },
   viewSwitch: { label: "View", pdf: "PDF", text: "Text" },
   text: {
@@ -18,7 +19,7 @@ export const READER_VIEW = defineCopy({
     noneHere: "No text on this page.", notReady: "This page isn't prepared yet.",
     pagesLimit: "Preparation is paused: today's page limit is reached. It continues once pages are allowed again.",
   },
-  thumbs: { loading: "Loading pages...", goTo: (page: number) => `Go to page ${page}`, label: "Pages" },
+  thumbs: { loading: "Loading pages...", goTo: (page: number) => `Go to page ${page}`, label: "Pages", audioReady: "Audio ready" },
   sheets: { rail: "Pages, outline and notes", assistant: "Assistant", forThisBook: (title: string) => `${title} for this book` },
   toasts: {
     unavailableBody: "You can remove it from your library.",
@@ -50,6 +51,7 @@ export const READER_VIEW = defineCopy({
     private: "جعله صاحبه خاصًا.", cannotOpen: "تعذّر فتح ملف PDF لهذا الكتاب.",
     privateNote: "تبقى ملاحظاتك وتقدّمك محفوظة في مكتبتك.", tryAgain: "حاول مجددًا بعد قليل.",
     back: "العودة إلى المكتبة",
+    listenFrom: (page: number) => `استمع من الصفحة ${n(page)}`,
   },
   viewSwitch: { label: "العرض", pdf: "PDF", text: "النص" },
   text: {
@@ -58,7 +60,7 @@ export const READER_VIEW = defineCopy({
     noneHere: "لا يوجد نص في هذه الصفحة.", notReady: "لم تُجهَّز هذه الصفحة بعد.",
     pagesLimit: "توقّف التجهيز مؤقتًا: بلغت حد الصفحات لهذا اليوم. يُستأنف حين يُسمح بصفحات جديدة.",
   },
-  thumbs: { loading: "جارٍ تحميل الصفحات...", goTo: (page: number) => `الانتقال إلى الصفحة ${n(page)}`, label: "الصفحات" },
+  thumbs: { loading: "جارٍ تحميل الصفحات...", goTo: (page: number) => `الانتقال إلى الصفحة ${n(page)}`, label: "الصفحات", audioReady: "الصوت جاهز" },
   sheets: { rail: "الصفحات والمحتويات والملاحظات", assistant: "المساعد", forThisBook: (title: string) => `${title} لهذا الكتاب` },
   toasts: {
     unavailableBody: "يمكنك إزالته من مكتبتك.",

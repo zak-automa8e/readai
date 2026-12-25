@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import type { FitMode, PdfDocument } from "../ReadingRoomContext";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import type { FitMode } from "../ReadingRoomContext";
 
 export const ZOOM_MIN = 50;
 export const ZOOM_MAX = 200;
@@ -59,7 +59,8 @@ interface PaneSize {
   height: number;
 }
 
-const fitWidth = (pane: PaneSize | null, aspect: number | null, fitMode: FitMode, zoomScale: number) => {
+/** A page's width in the pane for its shape and the view settings. */
+export const fitWidth = (pane: PaneSize | null, aspect: number | null, fitMode: FitMode, zoomScale: number) => {
   if (!pane || !aspect) return null;
   const availWidth = Math.max(0, pane.width - 2 * PAGE_GUTTER_PX);
   const availHeight = Math.max(0, pane.height - 2 * PAGE_GUTTER_PX);
@@ -68,24 +69,16 @@ const fitWidth = (pane: PaneSize | null, aspect: number | null, fitMode: FitMode
   return Math.max(1, Math.floor((base * zoomScale) / 100));
 };
 
-interface UsePageFitParams {
-  paneRef: RefObject<HTMLElement>;
-  pdf: PdfDocument | null;
-  pageNumber: number;
-  fitMode: FitMode;
-  zoomScale: number;
-  dividerDragging: boolean;
-}
-
 /**
- * Page width for the canvas pane.
- * - `displayWidth` follows the pane every frame; the page is CSS-scaled to it.
- * - `renderWidth` is what the PDF canvas is drawn at. It only changes when the pane has settled
+ * The canvas pane's size, for the page widths.
+ * - `livePane` follows the pane every frame; pages are CSS-scaled to it.
+ * - `settledPane` is what PDF canvases are drawn at. It only changes when the pane has settled
  *   (divider released, or 150ms after any other resize), because redrawing on every frame of a drag
  *   blanks the canvas on almost every frame.
- * - `aspect` is width / height of the current page (the previous page's until the new one is known).
+ * - `visible` is false while the pane is hidden; both sizes then keep their last values.
  */
-export const usePageFit = ({ paneRef, pdf, pageNumber, fitMode, zoomScale, dividerDragging }: UsePageFitParams) => {
+export const usePaneSize = (paneRef: RefObject<HTMLElement>, dividerDragging: boolean) => {
+  const [visible, setVisible] = useState(true);
   const [livePane, setLivePane] = useState<PaneSize | null>(null);
   const [settledPane, setSettledPane] = useState<PaneSize | null>(null);
   const latestPaneRef = useRef<PaneSize | null>(null);
@@ -104,6 +97,8 @@ export const usePageFit = ({ paneRef, pdf, pageNumber, fitMode, zoomScale, divid
     const measure = () => {
       frame = 0;
       const size = { width: element.clientWidth, height: element.clientHeight };
+      setVisible(size.width > 0 && size.height > 0);
+      if (!size.width || !size.height) return;
       if (sameSize(latestPaneRef.current, size)) return;
       const isFirst = latestPaneRef.current === null;
       latestPaneRef.current = size;
@@ -143,38 +138,5 @@ export const usePageFit = ({ paneRef, pdf, pageNumber, fitMode, zoomScale, divid
     }
   }, [dividerDragging]);
 
-  const aspectCacheRef = useRef(new Map<number, number>());
-  const [aspect, setAspect] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (!pdf) return;
-    const cached = aspectCacheRef.current.get(pageNumber);
-    if (cached) {
-      setAspect(cached);
-      return;
-    }
-    let cancelled = false;
-    pdf
-      .getPage(pageNumber)
-      .then(page => {
-        const viewport = page.getViewport({ scale: 1 });
-        const value = viewport.width / viewport.height;
-        aspectCacheRef.current.set(pageNumber, value);
-        if (!cancelled) setAspect(value);
-      })
-      .catch(() => {
-        // The visible <Page> reports load errors itself
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [pdf, pageNumber]);
-
-  const displayWidth = useMemo(() => fitWidth(livePane, aspect, fitMode, zoomScale), [livePane, aspect, fitMode, zoomScale]);
-  const renderWidth = useMemo(
-    () => fitWidth(settledPane, aspect, fitMode, zoomScale),
-    [settledPane, aspect, fitMode, zoomScale]
-  );
-
-  return { displayWidth, renderWidth, aspect };
+  return { livePane, settledPane, visible };
 };

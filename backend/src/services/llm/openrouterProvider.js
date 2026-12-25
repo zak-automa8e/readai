@@ -258,7 +258,24 @@ async function chatWithDocument({ pdfUrl, filename = 'document.pdf', history = [
   return { text: reply.content, annotations: reply.annotations || null, usage };
 }
 
+/**
+ * One chat completion whose messages the caller builds. A PDF part is read by the model's own PDF engine.
+ * @param {{model: string, messages: Object[], maxTokens: number, json?: boolean, sessionId?: string, timeoutMs?: number}} args
+ */
+async function complete({ model, messages, maxTokens, json = false, sessionId, timeoutMs = settings().timeouts.chatMs }) {
+  const body = { messages, max_tokens: maxTokens, reasoning: { effort: 'low' } };
+  if (sessionId) body.session_id = sessionId;
+  if (json) body.response_format = { type: 'json_object' };
+  if (messages.some((m) => Array.isArray(m.content) && m.content.some((part) => part.type === 'file'))) {
+    body.plugins = [{ id: 'file-parser', pdf: { engine: 'native' } }];
+  }
+  const { json: reply, message, usage } = await chat(body, timeoutMs, model);
+  if (!message?.content) throw new Error(`OpenRouter chat returned empty content (finish ${reply.choices?.[0]?.finish_reason})`);
+  return { text: message.content, usage };
+}
+
 module.exports = {
+  complete,
   isConfigured,
   extractBlocks,
   submitExtractionBatch,

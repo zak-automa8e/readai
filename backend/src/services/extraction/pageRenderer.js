@@ -48,6 +48,21 @@ async function pageCount(pdfPath) {
 }
 
 /**
+ * @param {Buffer} buffer a PDF
+ * @returns {Promise<number>}
+ */
+async function pageCountOfBuffer(buffer) {
+  const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'readai-count-'));
+  try {
+    const pdfPath = path.join(tmpDir, 'input.pdf');
+    await fs.promises.writeFile(pdfPath, buffer);
+    return await pageCount(pdfPath);
+  } finally {
+    try { await fs.promises.rm(tmpDir, { recursive: true, force: true }); } catch { /* best effort */ }
+  }
+}
+
+/**
  * Render one page to PNG.
  * @param {string} pdfPath
  * @param {number} pageNumber 1-based
@@ -67,4 +82,27 @@ async function renderPage(pdfPath, pageNumber, { dpi = DEFAULT_DPI } = {}) {
   }
 }
 
-module.exports = { pageCount, renderPage, DEFAULT_DPI };
+/**
+ * A PDF holding only the given pages, in that order.
+ * @param {string} pdfPath
+ * @param {number[]} pages 1-based
+ * @returns {Promise<Buffer>}
+ */
+async function cutPages(pdfPath, pages) {
+  const tmpDir = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'readai-cut-'));
+  try {
+    const parts = [];
+    for (const page of pages) {
+      const part = path.join(tmpDir, `page-${page}.pdf`);
+      await runTool('pdfseparate', ['-f', String(page), '-l', String(page), pdfPath, part]);
+      parts.push(part);
+    }
+    const out = path.join(tmpDir, 'cut.pdf');
+    if (parts.length > 1) await runTool('pdfunite', [...parts, out]);
+    return await fs.promises.readFile(parts.length > 1 ? out : parts[0]);
+  } finally {
+    try { await fs.promises.rm(tmpDir, { recursive: true, force: true }); } catch { /* best effort */ }
+  }
+}
+
+module.exports = { pageCount, pageCountOfBuffer, renderPage, cutPages, DEFAULT_DPI };

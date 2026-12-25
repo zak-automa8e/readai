@@ -39,10 +39,10 @@ export const VOICE = defineCopy({
 })({
   title: "استوديو الأصوات", loadingDescription: "جارٍ تحميل أصواتك…", description: "أدر أصوات القراءة وخصّصها",
   mine: "أصواتي", create: "إنشاء صوت جديد", none: "لم تنشئ أي صوت بعد.", getStarted: "ابدأ الآن",
-  noDescription: "لا يوجد وصف.", preview: "معاينة", selected: "الصوت المحدد", isDefault: "افتراضي",
+  noDescription: "لا يوجد وصف.", preview: "معاينة", selected: "الصوت المحدد", isDefault: "المفضّل",
   promptLogic: "وصف الأداء:",
   promptBody: (pace: string, tone: string, emotion: string) => ` يُقرأ النص بإيقاع ${pace} ونبرة ${tone} وانفعال ${emotion}.`,
-  stop: "إيقاف", playPreview: "تشغيل المعاينة", setDefault: "اجعله الافتراضي",
+  stop: "إيقاف", playPreview: "تشغيل المعاينة", setDefault: "اجعله المفضّل",
   usage: "الاستخدام", usageFailed: "تعذّر تحميل بيانات الاستخدام.", tryAgain: "أعد المحاولة", loading: "جارٍ التحميل…",
   minutesListened: "الدقائق المسموعة", books: "الكتب", lastListened: "آخر استماع", notYet: "لم يحدث بعد",
   usageNote: "تُحتسب الدقائق المسموعة بالإعدادات الحالية لهذا الصوت. وعند تعديل الصوت يبدأ العدّ من جديد.",

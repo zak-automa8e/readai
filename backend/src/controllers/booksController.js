@@ -6,10 +6,17 @@ const ThumbnailService = require('../services/thumbnailService');
 const bookModeService = require('../services/bookModeService');
 const bookRemovalService = require('../services/bookRemovalService');
 const pdfAccess = require('../services/pdfAccess');
+const pageRenderer = require('../services/extraction/pageRenderer');
 const { clientBook } = require('../services/narratorService');
 
 // Read unless Listen was chosen at upload (spec O1)
 const uploadMode = (mode) => (bookModeService.isMode(mode) ? mode : 'read');
+
+// null when the PDF cannot be read: the book is still added
+const countPages = (pdf) => pageRenderer.pageCountOfBuffer(pdf).catch((error) => {
+  logger.warn('Could not count PDF pages', { error: error.message });
+  return null;
+});
 
 /**
  * Get user's book library
@@ -42,71 +49,6 @@ const getUserLibrary = async (req, res) => {
     logger.error('Error fetching user library:', error);
     res.status(500).json({
       error: 'Failed to fetch library'
-    });
-  }
-};
-
-/**
- * Create a new book
- */
-const createBook = async (req, res) => {
-  try {
-    const userId = req.user.id;
-    let {
-      title,
-      author,
-      description,
-      pdf_url,
-      pdf_source = 'upload',
-      thumbnail_url,
-      total_pages,
-      mode
-    } = req.body;
-
-    if (!title) {
-      return res.status(400).json({
-        error: 'Book title is required'
-      });
-    }
-
-    // Create the book
-    const book = await supabaseService.createBook(userId, {
-      title,
-      author: typeof author === 'string' && author.trim() === '' ? null : author,
-      description: typeof description === 'string' && description.trim() === '' ? null : description,
-      pdf_url,
-      pdf_source,
-      thumbnail_url,
-      total_pages,
-      mode: uploadMode(mode)
-    });
-
-    // Add to user's library automatically
-    const userBook = await supabaseService.addBookToLibrary(userId, book.id);
-
-    // Generate thumbnail synchronously if we have a pdf_url but no thumbnail yet
-    if (book && book.pdf_url && !book.thumbnail_url) {
-      try {
-        const thumbnailUrl = await ThumbnailService.generateFromUrl(book.pdf_url, { userId, bookId: book.id });
-        await supabaseService.updateBook(book.id, { thumbnail_url: thumbnailUrl, processing_status: 'completed' });
-        logger.info('Thumbnail generated and saved for book', { bookId: book.id });
-        book.thumbnail_url = thumbnailUrl; // Update the book object to include the thumbnail URL
-      } catch (err) {
-        logger.error('Thumbnail generation failed (createBook)', { error: err });
-        // Mark processing as completed even if thumbnail fails
-        await supabaseService.updateBook(book.id, { processing_status: 'completed' });
-      }
-    }
-
-    res.status(201).json({
-      success: true,
-      book: clientBook(book),
-      userBook
-    });
-  } catch (error) {
-    logger.error('Error creating book:', error);
-    res.status(500).json({
-      error: 'Failed to create book'
     });
   }
 };
@@ -249,7 +191,7 @@ const uploadPDF = async (req, res) => {
       description,
       pdf_path: filePath,
       pdf_source: 'upload',
-      total_pages: null, // Will be determined during processing
+      total_pages: await countPages(req.file.buffer),
       mode: uploadMode(mode)
     });
 
@@ -374,7 +316,6 @@ const deleteBookOrRemoveFromLibrary = async (req, res) => {
 
 module.exports = {
   getUserLibrary,
-  createBook,
   addToLibrary,
   updateProgress,
   uploadPDF,

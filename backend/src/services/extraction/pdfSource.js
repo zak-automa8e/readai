@@ -4,6 +4,7 @@ const os = require('os');
 const path = require('path');
 const config = require('../../config');
 const supabaseService = require('../supabaseService');
+const { safeDownload } = require('../../utils/safeFetch');
 
 /**
  * PDF bytes for the extraction pipeline: the content hash that identifies "the same book"
@@ -12,7 +13,6 @@ const supabaseService = require('../supabaseService');
  */
 
 const CACHE_DIR = path.join(os.tmpdir(), 'readai-pdf-cache');
-const DOWNLOAD_TIMEOUT_MS = 120000;
 
 function sha256(buffer) {
   return crypto.createHash('sha256').update(buffer).digest('hex');
@@ -26,19 +26,13 @@ async function downloadBookPdf(book) {
 
 async function downloadPdf(url) {
   if (!url) throw Object.assign(new Error('Book has no PDF'), { nonRetriable: true });
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), DOWNLOAD_TIMEOUT_MS);
-  try {
-    const response = await fetch(url, { signal: controller.signal });
-    if (!response.ok) {
-      const error = new Error(`PDF download failed: HTTP ${response.status}`);
-      error.status = response.status;
-      throw error;
-    }
-    return Buffer.from(await response.arrayBuffer());
-  } finally {
-    clearTimeout(timer);
+  const response = await safeDownload(url);
+  if (!response.ok) {
+    const error = new Error(`PDF download failed: HTTP ${response.status}`);
+    error.status = response.status;
+    throw error;
   }
+  return response.buffer;
 }
 
 function cachePath(contentSha256) {

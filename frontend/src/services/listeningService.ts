@@ -1,4 +1,4 @@
-import type { BookMode, Clip, ClipWait, DailyLimitReached, ListenWindow, PlanUsage, ProcessingStatus, SegmentsPage } from "@/types/segments";
+import type { AudioCoverage, BookMode, Clip,ClipWait, DailyLimitReached, ListenWindow, PlanUsage, ProcessingStatus, SegmentsPage } from "@/types/segments";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "/api";
 
@@ -71,6 +71,9 @@ export const listeningService = {
 
   getSegments: (bookId: string, fromPage: number, limit = 200) =>
     request<SegmentsPage>(`/books/${bookId}/segments?fromPage=${fromPage}&limit=${limit}`),
+
+  /** The pages already voiced in the book's voice; reading it prepares and counts nothing. */
+  getCoverage: (bookId: string) => request<AudioCoverage>(`/books/${bookId}/coverage`),
 
   /**
    * Plan from fromSeq (the rest of that page and the next ones) and queue its audio; or from

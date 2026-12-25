@@ -42,7 +42,7 @@ export const VoiceSelect = () => {
             ) : t.bookVoiceUnnamed}
           </SelectItem>
         )}
-        <SelectItem value={BASE_VOICE_OPTION}>{t.base}<span dir="ltr">{BASE_VOICE_NAME}</span>{t.baseEnd}</SelectItem>
+        <SelectItem value={BASE_VOICE_OPTION}>{t.base}<bdi>{voiceLabel(voiceNames, BASE_VOICE_NAME)}</bdi>{t.baseEnd}</SelectItem>
         {personas?.map(persona => (
           <SelectItem key={persona.id} value={persona.id}>
             <span dir="auto">{voiceLabel(voiceNames, persona.name)}</span>{persona.is_default ? t.isDefault : ""}

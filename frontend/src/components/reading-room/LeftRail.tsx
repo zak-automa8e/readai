@@ -1,4 +1,4 @@
-import { LayoutGrid, ListTree, PanelLeftClose, StickyNote, X } from "lucide-react";
+import { LayoutGrid, ListTree, PanelRightClose, StickyNote, X } from "lucide-react";
 import { Button } from "../ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { useReadingRoom } from "./ReadingRoomContext";
@@ -8,11 +8,11 @@ import { RailNotes } from "./RailNotes";
 import type { RailTab } from "./hooks/usePaneLayout";
 import { useT } from "@/i18n";
 
-/** Left pane: page thumbnails, document outline, and notes by page. */
+/** Inline-end pane: page thumbnails, document outline, and notes by page. */
 export const LeftRail = ({ onClose }: { onClose?: () => void }) => {
   const { panes } = useReadingRoom();
   const { reader: { room: t }, common, dir } = useT();
-  const CollapseIcon = onClose ? X : PanelLeftClose;
+  const CollapseIcon = onClose ? X : PanelRightClose;
   const collapseLabel = onClose ? common.close : t.collapseRail;
 
   return (
@@ -37,7 +37,7 @@ export const LeftRail = ({ onClose }: { onClose?: () => void }) => {
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8 shrink-0 text-muted-foreground"
+          className={onClose ? "h-8 w-8 shrink-0 text-muted-foreground" : "order-first h-8 w-8 shrink-0 text-muted-foreground"}
           onClick={onClose ?? panes.toggleRail}
           aria-label={collapseLabel}
           title={collapseLabel}

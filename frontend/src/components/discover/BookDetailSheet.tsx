@@ -16,6 +16,7 @@ import { categoryLabel } from "./categoryLabel";
 import { num, useT } from "@/i18n";
 import { BookReviews } from "./BookReviews";
 import { ReportBookDialog } from "./ReportBookDialog";
+import { AudioReady } from "./AudioReady";
 
 interface BookDetailSheetProps {
   book: PublicBook | null;
@@ -92,6 +93,8 @@ export function BookDetailSheet({ book, inLibrary, onClose }: BookDetailSheetPro
                   <div className="flex gap-2"><dt>{t.pages}</dt><dd className="text-foreground"><bdi>{num(book.totalPages, lang)}</bdi></dd></div>
                 )}
               </dl>
+
+              <AudioReady book={book} />
 
               {inLibrary ? (
                 <Button className="w-full" onClick={open}>{t.open}</Button>

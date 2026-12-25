@@ -50,6 +50,7 @@ export const READER_ASSISTANT = defineCopy({
     docTitle: "Document not ready", docBody: "Please wait for the book to finish uploading before asking questions.",
     sorry: (reason: string) => `Sorry, I encountered an error: ${reason}`, noResponse: "Failed to get a response",
     dailyLimit: "You've used today's questions for your plan. You can ask again after midnight UTC.",
+    bookTooLarge: "This book is too large for chat.",
   },
   simple: {
     back: "Back to Library", noPdf: "No PDF available", selectBook: "Please select a book to read",
@@ -108,6 +109,7 @@ export const READER_ASSISTANT = defineCopy({
     docTitle: "الكتاب غير جاهز", docBody: "انتظر حتى يكتمل رفع الكتاب قبل أن تسأل.",
     sorry: (reason: string) => `عذرًا، حدث خطأ: ${reason}`, noResponse: "تعذّر الحصول على إجابة",
     dailyLimit: "استنفدت أسئلة اليوم المتاحة في خطتك. يمكنك السؤال مجددًا بعد منتصف الليل بالتوقيت العالمي (UTC).",
+    bookTooLarge: "هذا الكتاب أكبر من أن تجري المحادثة حوله.",
   },
   simple: {
     back: "العودة إلى المكتبة", noPdf: "لا يوجد ملف PDF", selectBook: "اختر كتابًا لتقرأه",

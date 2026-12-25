@@ -45,6 +45,8 @@ function createFakeSupabase() {
       });
     },
 
+    deleteBookOutlines: jest.fn(async () => {}),
+
     // ---- helpers for tests
     addBook(book) {
       const row = { mode: 'listen', total_pages: null, content_sha256: null, pdf_url: 'https://example.test/book.pdf', user_id: 'user-1', ...book };
@@ -349,6 +351,7 @@ function createFakeSupabase() {
       return out(true, true, used + seconds);
     }),
     ...require('./fakeQuota')(state),
+    ...require('./fakeCoverage')(state),
     ...require('./fakeTombstones')(state), // last: its findAccessibleBookByContent skips deleted books
   };
 

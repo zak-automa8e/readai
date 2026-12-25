@@ -34,7 +34,6 @@ router.get('/public/:bookId/reviews', optionalAuth, ratingController.listReviews
 
 // Protected routes (authentication required)
 router.get('/library', authenticateUser, booksController.getUserLibrary);
-router.post('/', authenticateUser, booksController.createBook);
 router.post('/upload', authenticateUser, upload.single('pdf'), booksController.uploadPDF);
 router.post('/:bookId/add-to-library', authenticateUser, booksController.addToLibrary);
 router.put('/:bookId/sharing', authenticateUser, sharingController.setSharing);

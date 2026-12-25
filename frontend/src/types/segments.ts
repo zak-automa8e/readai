@@ -20,6 +20,13 @@ export interface Segment {
   status: "open" | "final" | "head";
 }
 
+/** The pages already voiced in the book's narrator voice. */
+export interface AudioCoverage {
+  pages: number[];
+  ranges: [number, number][];
+  seconds: number;
+}
+
 /** The book's length: characters (the progress bar's time estimate) and pages (its positions). */
 export interface BookLength {
   knownChars: number;

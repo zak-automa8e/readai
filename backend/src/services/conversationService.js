@@ -107,10 +107,6 @@ class ConversationService {
       return { isValid: false, error: 'Messages must be an array' };
     }
 
-    if (messages.length > 50) {
-      return { isValid: false, error: 'Conversation history too long (max 50 messages)' };
-    }
-
     for (let i = 0; i < messages.length; i++) {
       const message = messages[i];
       
@@ -124,10 +120,6 @@ class ConversationService {
 
       if (typeof message.content !== 'string') {
         return { isValid: false, error: `Message ${i} content must be a string` };
-      }
-
-      if (message.content.length > 10000) {
-        return { isValid: false, error: `Message ${i} too long (max 10000 characters)` };
       }
     }
 

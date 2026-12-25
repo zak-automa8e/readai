@@ -81,6 +81,8 @@ const config = {
         tts: process.env.OPENROUTER_TTS_MODEL || 'google/gemini-3.8-flash-tts',
         ttsLite: 'google/gemini-3.8-flash-lite-tts',
         chat: process.env.OPENROUTER_CHAT_MODEL || 'google/gemini-3.8-flash',
+        // Chooses the pages for a question and checks the answer made from them
+        chatPick: process.env.OPENROUTER_CHAT_PICK_MODEL || 'google/gemini-3.5-flash-lite',
       },
       timeouts: {
         extractMs: parseInt(process.env.OPENROUTER_EXTRACTION_TIMEOUT_MS, 10) || 60000,
@@ -162,9 +164,22 @@ const config = {
     cacheExtensionThreshold: parseInt(process.env.CACHE_EXTENSION_THRESHOLD, 10) || 300000 // 5 minutes
   },
 
+  // Document chat over OpenRouter
+  chat: {
+    // Books this short are sent whole: in testing that cost less than picking pages from a 27-page book
+    wholeBookMaxPages: parseInt(process.env.CHAT_WHOLE_BOOK_MAX_PAGES, 10) || 40,
+    maxPickedPages: 12,
+    // Gemini's limits for one PDF
+    maxPages: 1000,
+    maxBytes: 50 * 1024 * 1024,
+    // A 274-page outline took two minutes
+    outlineTimeoutMs: 280000,
+    outlineRetryMs: 60 * 60 * 1000,
+  },
+
   // Daily caps on paid calls, per UTC day (listening minutes live in plans.daily_minutes)
   limits: {
-    chatQuestionsPerDay: { free: 5, basic: 20, pro: 50 },
+    chatQuestionsPerDay: { free: 20, basic: 50, pro: 100 },
     // Allowance seconds one new legacy page text extraction costs
     pageTextSeconds: 5,
     // Pages newly extracted for listening

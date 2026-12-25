@@ -57,7 +57,7 @@ export const SETTINGS = defineCopy({
     option: (pages: number, isDefault: boolean) => `${count(pages, "ar", pagesAr)}${isDefault ? " (الافتراضي)" : ""}`,
   },
   voice: {
-    label: "الصوت الافتراضي", loading: "جارٍ التحميل…", changeFailed: "تعذّر تغيير الصوت الافتراضي",
+    label: "الصوت المفضّل", loading: "جارٍ التحميل…", changeFailed: "تعذّر تغيير الصوت المفضّل",
     standard: "الصوت القياسي", none: "تستخدم الكتب الصوت القياسي.", create: "أنشئ صوتًا في استوديو الأصوات",
     hint: "ما زال بإمكانك اختيار صوت آخر لأي كتاب من القارئ.", edit: "تعديل الأصوات",
   },

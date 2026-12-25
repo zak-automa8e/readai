@@ -1,4 +1,4 @@
-import { MessageSquare, PanelRightClose, Sparkles, StickyNote, X } from "lucide-react";
+import { MessageSquare, PanelLeftClose, Sparkles, StickyNote, X } from "lucide-react";
 import { Button } from "../ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "../ui/tabs";
 import { ChatWindow } from "../ChatWindow";
@@ -17,11 +17,11 @@ const TABS: { value: AITab; icon: typeof MessageSquare }[] = [
 const contentClass =
   "mt-0 min-h-0 flex-1 overflow-hidden p-3 data-[state=active]:flex data-[state=active]:flex-col";
 
-/** Right pane: Chat | Notes | Explain over the book's shared conversation (AssistantContext). */
+/** Inline-start pane: Chat | Notes | Explain over the book's shared conversation (AssistantContext). */
 export const AIPane = ({ onClose }: { onClose?: () => void }) => {
   const { panes } = useReadingRoom();
   const { reader: { assistant: t }, common, dir } = useT();
-  const CollapseIcon = onClose ? X : PanelRightClose;
+  const CollapseIcon = onClose ? X : PanelLeftClose;
   const collapseLabel = onClose ? common.close : t.collapse;
 
   return (
@@ -35,7 +35,7 @@ export const AIPane = ({ onClose }: { onClose?: () => void }) => {
         <Button
           variant="ghost"
           size="icon"
-          className="h-8 w-8 shrink-0 text-muted-foreground"
+          className={onClose ? "h-8 w-8 shrink-0 text-muted-foreground" : "order-last h-8 w-8 shrink-0 text-muted-foreground"}
           onClick={onClose ?? panes.toggleAI}
           aria-label={collapseLabel}
           title={collapseLabel}

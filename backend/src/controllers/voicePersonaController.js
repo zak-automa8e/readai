@@ -163,7 +163,6 @@ exports.createPersona = async (req, res) => {
             speaking_style,
             custom_prompt,
             is_default,
-            is_public,
             preview_audio,      // Base64 audio data
             preview_text
         } = req.body;
@@ -189,7 +188,6 @@ exports.createPersona = async (req, res) => {
             speaking_style,
             custom_prompt,
             is_default,
-            is_public,
             preview_text
         }, previewAudioUrl);
 
@@ -200,12 +198,23 @@ exports.createPersona = async (req, res) => {
     }
 };
 
+// The only columns a user edits: ownership, featuring, publishing and counters are the server's
+const EDITABLE_FIELDS = [
+    'name', 'description', 'base_voice_name', 'pace', 'tone', 'emotion',
+    'speaking_style', 'custom_prompt', 'is_default', 'preview_text'
+];
+
 // PUT /api/voice-personas/:id
 exports.updatePersona = async (req, res) => {
     try {
         const { id } = req.params;
         const userId = req.user.id;
-        const { preview_audio, ...updates } = req.body;
+        const { preview_audio } = req.body;
+        const updates = Object.fromEntries(
+            EDITABLE_FIELDS.filter((field) => req.body[field] !== undefined).map((field) => [field, req.body[field]])
+        );
+        // null drops a stored clip that no longer matches the settings
+        if (preview_audio === null) updates.preview_audio_url = null;
 
         let previewAudioUrl = null;
 

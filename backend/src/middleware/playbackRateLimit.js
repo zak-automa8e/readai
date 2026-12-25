@@ -10,7 +10,7 @@ const config = require('../config');
 
 // Paths below /api
 const PLAYBACK_PATHS = [
-  /^\/books\/[^/]+\/(processing|segments|listen|listen\/wait)\/?$/,
+  /^\/books\/[^/]+\/(processing|segments|coverage|listen|listen\/wait)\/?$/,
   /^\/segments\/[^/]+\/audio\/?$/,
   /^\/plan\/?$/,
   /^\/reading\/heartbeat\/?$/,

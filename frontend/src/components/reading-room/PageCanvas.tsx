@@ -1,79 +1,65 @@
-import { useState } from "react";
-import { Page } from "react-pdf";
-import { useReadingRoom } from "./ReadingRoomContext";
-import { usePageFit } from "./hooks/usePageFit";
+import { useRef, useState } from "react";
+import { usePlayback, useReadingRoom } from "./ReadingRoomContext";
+import { fitWidth, usePaneSize } from "./hooks/usePageFit";
+import { usePageAspects } from "./hooks/usePageAspects";
+import { usePageScroll } from "./hooks/usePageScroll";
+import { PdfPageSlot } from "./PdfPageSlot";
 import { SelectionPopover } from "./SelectionPopover";
 
-interface DrawnLayer {
-  page: number;
-  width: number;
-}
+const pageOfElement = (element: Element) =>
+  Number((element.closest("[data-pdf-page]") as HTMLElement | null)?.dataset.pdfPage) || null;
 
 /**
- * The visible PDF page. Must render inside CanvasPane's <Document>.
- *
- * While the pane is resizing, the last drawn canvas is CSS-scaled to the live width instead of being
- * redrawn every frame. When a new width settles, the new canvas draws hidden on top of the old one
- * (same grid cell) and replaces it only once it has finished, so the page never flashes blank.
- * `fixedFit` pins fit-width at 100% (mobile).
+ * The PDF as one continuous column of pages. Must render inside CanvasPane's <Document>. Only the
+ * pages near the view are drawn. `fixedFit` pins fit-width at 100% (mobile).
  */
 export const PageCanvas = ({ fixedFit = false }: { fixedFit?: boolean }) => {
-  const { canvasRef, pageRef, pageCanvasRef, pdf, pageNumber, fitMode, zoomScale, panes } = useReadingRoom();
-  const { displayWidth, renderWidth, aspect } = usePageFit({
-    paneRef: canvasRef,
-    pdf,
-    pageNumber,
-    // The mobile room always fits the width at 100%; the saved desktop fit/zoom don't apply
-    fitMode: fixedFit ? "width" : fitMode,
-    zoomScale: fixedFit ? 100 : zoomScale,
-    dividerDragging: panes.dividerDragging,
-  });
-  const [drawn, setDrawn] = useState<DrawnLayer | null>(null);
+  const { canvasRef, pageRef, pageCanvasRef, pdf, pageNumber, goToPage, fitMode, zoomScale, panes } = useReadingRoom();
+  const { isPlaying, isReading } = usePlayback();
+  const { livePane, settledPane, visible } = usePaneSize(canvasRef, panes.dividerDragging);
+  const contentRef = useRef<HTMLDivElement>(null);
+  // The mobile room always fits the width at 100%; the saved desktop fit/zoom don't apply
+  const fit = fixedFit ? "width" : fitMode;
+  const zoom = fixedFit ? 100 : zoomScale;
 
-  // Keep the last fully drawn width of this page underneath until the new width has drawn
-  const layers: number[] = [];
-  if (renderWidth !== null) {
-    if (drawn && drawn.page === pageNumber && drawn.width !== renderWidth) layers.push(drawn.width);
-    layers.push(renderWidth);
-  }
+  const [nearby, setNearby] = useState({ first: pageNumber, last: pageNumber });
+  const { aspectOf, version } = usePageAspects(pdf, nearby.first, nearby.last, pageNumber);
+  const ready = pdf !== null && livePane !== null && settledPane !== null && aspectOf(1) !== null;
+  const { range, onScroll } = usePageScroll({
+    scrollRef: canvasRef,
+    contentRef,
+    pageNumber,
+    layout: ready ? `${pdf.numPages}:${livePane.width}:${livePane.height}:${fit}:${zoom}:${version}` : "",
+    visible,
+    playing: isPlaying || isReading,
+    goToPage,
+  });
+  if (range.first !== nearby.first || range.last !== nearby.last) setNearby(range);
 
   return (
-    <div ref={canvasRef} className="h-full min-h-0 flex-1 overflow-auto [scrollbar-gutter:stable]">
-      <div className="flex min-h-full w-max min-w-full items-center justify-center p-6">
-        {displayWidth !== null && aspect !== null && (
-          // The page itself has no reading direction; ltr keeps the scale origin on the drawn corner
-          <div
-            ref={pageRef}
-            dir="ltr"
-            className="pdf-page-container grid overflow-hidden bg-card ring-1 ring-border"
-            style={{ width: displayWidth, height: Math.floor(displayWidth / aspect) }}
-          >
-            {layers.map(width => {
-              const isCurrent = width === renderWidth;
-              const isPending = isCurrent && layers.length > 1;
-              const scale = displayWidth / width;
-              return (
-                <div
-                  key={`${pageNumber}@${width}`}
-                  className={`[grid-area:1/1] ${isPending ? "invisible" : ""}`}
-                  style={scale === 1 ? undefined : { transform: `scale(${scale})`, transformOrigin: "top left" }}
-                >
-                  <Page
-                    pageNumber={pageNumber}
-                    width={width}
-                    canvasRef={isCurrent ? pageCanvasRef : undefined}
-                    loading={null}
-                    onRenderSuccess={() => setDrawn({ page: pageNumber, width })}
-                    renderAnnotationLayer={false}
-                    renderTextLayer={isCurrent}
-                  />
-                </div>
-              );
-            })}
-          </div>
-        )}
+    <div ref={canvasRef} onScroll={onScroll} className="h-full min-h-0 flex-1 overflow-auto [overflow-anchor:none] [scrollbar-gutter:stable]">
+      <div ref={contentRef} className="relative flex min-h-full w-max min-w-full flex-col items-center justify-center gap-6 p-6">
+        {ready &&
+          Array.from({ length: pdf.numPages }, (_, index) => {
+            const page = index + 1;
+            const aspect = aspectOf(page)!;
+            const width = fitWidth(livePane, aspect, fit, zoom)!;
+            const current = page === pageNumber;
+            return (
+              <PdfPageSlot
+                key={page}
+                page={page}
+                width={width}
+                height={Math.floor(width / aspect)}
+                renderWidth={fitWidth(settledPane, aspect, fit, zoom)!}
+                rendered={current || (page >= range.first - 1 && page <= range.last + 1)}
+                slotRef={current ? pageRef : undefined}
+                canvasRef={current ? pageCanvasRef : undefined}
+              />
+            );
+          })}
       </div>
-      <SelectionPopover />
+      <SelectionPopover containerRef={contentRef} pageOf={pageOfElement} clearOnPageChange={false} />
     </div>
   );
 };

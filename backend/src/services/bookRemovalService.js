@@ -107,6 +107,12 @@ async function deleteOwnedBook(book, userId) {
     pdf_url: null,
   });
   await supabaseService.removeUserBook(userId, book.id);
+  // The row stays, so its chat outline does not cascade away
+  try {
+    await supabaseService.deleteBookOutlines(book.id);
+  } catch (error) {
+    logger.warn('Could not delete the book outline', { bookId: book.id, error: error.message });
+  }
   if (content.extractions) await planService.releaseBookGeneration(book.id);
 
   const removed = { pdf, ...content };

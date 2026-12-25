@@ -397,6 +397,7 @@ module.exports = {
   DEFAULT_SKIPPED_TYPES,
   FRONT_MATTER_TYPES,
   isPageSkipped,
+  skipRules,
   estimateSeconds,
   lastWindowPage,
   planWindow,

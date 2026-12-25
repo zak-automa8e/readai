@@ -1,5 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { Headphones } from "lucide-react";
 import { useReadingRoom, type PdfDocument } from "./ReadingRoomContext";
+import { useAudioCoverage } from "./hooks/useAudioCoverage";
 import { num, useT } from "@/i18n";
 
 const THUMB_WIDTH_PX = 120;
@@ -31,6 +33,7 @@ interface PageThumbnailProps {
   pdf: PdfDocument;
   pageNumber: number;
   isCurrent: boolean;
+  hasAudio: boolean;
   defaultAspect: number;
   root: HTMLElement | null;
   onSelect: (page: number) => void;
@@ -41,7 +44,7 @@ interface PageThumbnailProps {
  * exists only while the slot is near the viewport. The page image is drawn straight from the shared
  * PDF proxy: react-pdf's <Page> refuses to mount outside its <Document>.
  */
-const PageThumbnail = memo(({ pdf, pageNumber, isCurrent, defaultAspect, root, onSelect }: PageThumbnailProps) => {
+const PageThumbnail = memo(({ pdf, pageNumber, isCurrent, hasAudio, defaultAspect, root, onSelect }: PageThumbnailProps) => {
   const { reader: { view: { thumbs: t } }, lang } = useT();
   const [itemRef, near] = useNearViewport(root);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -84,7 +87,6 @@ const PageThumbnail = memo(({ pdf, pageNumber, isCurrent, defaultAspect, root, o
 
   return (
     <li ref={itemRef} data-page={pageNumber} className="flex flex-col items-center gap-1">
-      {/* Wrapper is positioned so a per-page control can be overlaid on the preview later */}
       <div className="relative" style={{ width: THUMB_WIDTH_PX }}>
         <button
           type="button"
@@ -99,6 +101,11 @@ const PageThumbnail = memo(({ pdf, pageNumber, isCurrent, defaultAspect, root, o
         >
           {near && <canvas ref={canvasRef} className={`block h-full w-full ${drawn ? "" : "invisible"}`} />}
         </button>
+        {hasAudio && (
+          <span role="img" aria-label={t.audioReady} title={t.audioReady} className="absolute bottom-1 end-1 rounded-sm border border-border bg-card p-1 text-foreground">
+            <Headphones className="h-3 w-3" aria-hidden="true" />
+          </span>
+        )}
       </div>
       <span className={`font-serif text-xs tabular-nums ${isCurrent ? "font-medium text-foreground" : "text-muted-foreground"}`}>
         {num(pageNumber, lang)}
@@ -111,7 +118,9 @@ PageThumbnail.displayName = "PageThumbnail";
 /** Windowed thumbnail strip; the current page is outlined and kept in view. */
 export const ThumbnailList = () => {
   const { reader: { view: { thumbs: t } } } = useT();
-  const { pdf, numPages, pageNumber, goToPage, panes } = useReadingRoom();
+  const { book, pdf, numPages, pageNumber, goToPage, panes } = useReadingRoom();
+  const coverage = useAudioCoverage(book);
+  const recorded = useMemo(() => new Set(coverage?.pages), [coverage]);
   const [scroller, setScroller] = useState<HTMLDivElement | null>(null);
   const [baseAspect, setBaseAspect] = useState<number | null>(null);
   const hasScrolled = useRef(false);
@@ -177,6 +186,7 @@ export const ThumbnailList = () => {
             pdf={pdf}
             pageNumber={page}
             isCurrent={page === pageNumber}
+            hasAudio={recorded.has(page)}
             defaultAspect={baseAspect}
             root={scroller}
             onSelect={goToPage}

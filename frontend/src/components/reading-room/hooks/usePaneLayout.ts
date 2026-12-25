@@ -13,7 +13,8 @@ export const PANE_SIZES = {
 } as const;
 
 /** localStorage key suffix; the library stores it as `react-resizable-panels:<autoSaveId>`. */
-export const paneLayoutSaveId = (bookId: string) => `readai:room:${bookId}`;
+// v2: sizes are saved by panel position, so layouts from before the panes swapped sides are dropped
+export const paneLayoutSaveId = (bookId: string) => `readai:room:v2:${bookId}`;
 
 const togglePanel = (panel: ImperativePanelHandle | null) => {
   if (!panel) return;

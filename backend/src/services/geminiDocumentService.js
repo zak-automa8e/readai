@@ -5,6 +5,7 @@ const path = require('path');
 const os = require('os');
 const config = require('../config');
 const logger = require('../utils/logger');
+const { safeDownload } = require('../utils/safeFetch');
 
 class GeminiDocumentService {
   constructor() {
@@ -36,14 +37,14 @@ class GeminiDocumentService {
 
     try {
       // Fetch the PDF from the URL
-      const response = await fetch(pdfUrl);
+      const response = await safeDownload(pdfUrl);
       if (!response.ok) {
         throw new Error(`Failed to fetch PDF: ${response.status} ${response.statusText}`);
       }
 
       // Save to temporary file then read synchronously
       // The SDK requires a file buffer with explicit mimeType configuration
-      const pdfBuffer = Buffer.from(await response.arrayBuffer());
+      const pdfBuffer = response.buffer;
       tempFilePath = path.join(os.tmpdir(), `gemini-upload-${Date.now()}.pdf`);
       await fs.writeFile(tempFilePath, pdfBuffer);
 

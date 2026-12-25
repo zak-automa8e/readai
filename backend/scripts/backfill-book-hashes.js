@@ -29,12 +29,12 @@ async function main() {
       continue;
     }
 
-    const response = await fetch(book.pdf_url);
+    const response = await safeDownload(book.pdf_url);
     if (!response.ok) {
       console.log(`skip  ${book.id}  download failed: HTTP ${response.status}`);
       continue;
     }
-    const bytes = Buffer.from(await response.arrayBuffer());
+    const bytes = response.buffer;
     const hash = crypto.createHash('sha256').update(bytes).digest('hex');
     console.log(`${hash}  ${book.id}  ${bytes.length} bytes  ${book.title}`);
 

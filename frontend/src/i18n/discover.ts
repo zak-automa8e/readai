@@ -6,6 +6,11 @@ const starForms = {
   ar: { one: "نجمة واحدة", two: "نجمتان", few: "{n} نجوم", many: "{n} نجمة", other: "{n} نجمة" },
 } satisfies Record<string, PluralForms>;
 
+const minuteForms = {
+  en: { other: "{n} min" },
+  ar: { one: "دقيقة واحدة", two: "دقيقتين", few: "{n} دقائق", many: "{n} دقيقة", other: "{n} دقيقة" },
+} satisfies Record<string, PluralForms>;
+
 export const DISCOVER = defineCopy({
   title: "Discover", description: "Books other readers have shared",
   searchPlaceholder: "Search by title, author or description", searchLabel: "Search shared books",
@@ -32,6 +37,9 @@ export const DISCOVER = defineCopy({
   note: "Note (optional)", submit: "Submit", reportSent: "Report sent", reportThanks: "Thank you for letting us know.",
   reportFailed: "The report could not be sent. Try again.",
   counter: (used: number, max: number) => `${used}/${max}`,
+  audioReady: (pages: string, single: boolean, minutes: number) =>
+    `Audio ready: ${single ? "page" : "pages"} ${pages}, about ${count(minutes, "en", minuteForms.en)}`,
+  listSeparator: ", ", andMore: (pages: string) => `${pages} and more`, voice: "Voice:",
 })({
   title: "استكشف", description: "كتب شاركها قرّاء آخرون",
   searchPlaceholder: "ابحث بالعنوان أو المؤلف أو الوصف", searchLabel: "ابحث في الكتب المشاركة",
@@ -58,4 +66,7 @@ export const DISCOVER = defineCopy({
   note: "ملاحظة (اختيارية)", submit: "إرسال", reportSent: "أُرسل البلاغ", reportThanks: "شكرًا لإبلاغنا.",
   reportFailed: "تعذّر إرسال البلاغ. أعد المحاولة.",
   counter: (used: number, max: number) => `${num(used, "ar")}/${num(max, "ar")}`,
+  audioReady: (pages: string, single: boolean, minutes: number) =>
+    `الصوت جاهز: ${single ? "الصفحة" : "الصفحات"} ${pages}، نحو ${count(minutes, "ar", minuteForms.ar)}`,
+  listSeparator: "، ", andMore: (pages: string) => `${pages} وغيرها`, voice: "الصوت:",
 });

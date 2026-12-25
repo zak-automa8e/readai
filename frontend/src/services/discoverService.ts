@@ -19,6 +19,9 @@ export interface PublicBook {
   ratingAvg: number | null;
   ratingCount: number;
   inLibrary: boolean;
+  narratorName: string | null;
+  /** The pages already voiced in the book's voice; absent when there are none. */
+  audio?: { ranges: [number, number][]; seconds: number };
 }
 
 export interface PublicBooksPage {
