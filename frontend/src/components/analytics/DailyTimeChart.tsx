@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { ReadingDay } from "@/services/readingService";
 import { formatDuration } from "@/lib/readingProgress";
 import { localeOf, useT } from "@/i18n";
+import { cn } from "@/lib/utils";
 
 // Validated pair (dataviz validator, light on #F7F5EF and dark on #0D1124): lapis = listening, gold = reading.
 const LISTEN = "bg-[#3556B8] dark:bg-[#7089DE]";
@@ -14,6 +15,7 @@ export const DailyTimeChart = ({ days }: { days: ReadingDay[] }) => {
   const [asTable, setAsTable] = useState(false);
   const max = Math.max(60, ...days.map((d) => d.seconds));
   const every = days.length <= 7 ? 1 : days.length <= 31 ? 7 : 14; // x labels: daily for a week, else weekly/fortnightly
+  const phoneEvery = every * (days.length <= 31 ? 2 : 4); // fewer dates fit on a phone
   const shown = hover !== null ? days[hover] : null;
   const dayLabel = (date: string, opts: Intl.DateTimeFormatOptions) =>
     new Date(`${date}T12:00:00`).toLocaleDateString(localeOf(lang) ?? [], opts);
@@ -64,11 +66,23 @@ export const DailyTimeChart = ({ days }: { days: ReadingDay[] }) => {
             ))}
           </div>
           <div className="mt-1 flex gap-[2px] text-[11px] text-muted-foreground">
-            {days.map((d, i) => (
-              <span key={d.date} className="flex-1 overflow-visible whitespace-nowrap">
-                {(days.length - 1 - i) % every === 0 ? dayLabel(d.date, every === 1 ? { weekday: "short" } : { day: "numeric", month: "short" }) : ""}
-              </span>
-            ))}
+            {days.map((d, i) => {
+              const back = days.length - 1 - i;
+              return (
+                <span
+                  key={d.date}
+                  className={cn(
+                    "flex-1 overflow-visible whitespace-nowrap",
+                    // On phones the last date ends at the chart's edge
+                    every > 1 && "max-md:min-w-0",
+                    every > 1 && back % phoneEvery !== 0 && "max-md:invisible",
+                    every > 1 && back === 0 && "max-md:flex max-md:justify-end"
+                  )}
+                >
+                  {back % every === 0 ? dayLabel(d.date, every === 1 ? { weekday: "short" } : { day: "numeric", month: "short" }) : ""}
+                </span>
+              );
+            })}
           </div>
         </div>
       )}

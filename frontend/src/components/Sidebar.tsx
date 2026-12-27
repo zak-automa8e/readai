@@ -1,14 +1,9 @@
 import { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import { useAuth } from "@/contexts/AuthContext";
-import { usePlan } from "@/hooks/usePlan";
+import { navigationItems, useAccount } from "@/components/navigation";
+import { AccountIdentity } from "@/components/AccountIdentity";
 import {
-  Home,
-  BookOpen,
-  Search, 
-  Mic2, 
   Settings, 
-  PieChart,
   ChevronLeft,
   ChevronRight,
   User,
@@ -27,23 +22,12 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-const navigationItems = [
-  { icon: Home, label: "home", path: "/" },
-  { icon: BookOpen, label: "library", path: "/library" },
-  { icon: Search, label: "discover", path: "/discover" },
-  { icon: Mic2, label: "voices", path: "/voices" },
-  { icon: PieChart, label: "analytics", path: "/analytics" },
-  { icon: Settings, label: "settings", path: "/settings" },
-] as const;
-
 export const Sidebar = () => {
   const { sidebar: t, dir } = useT();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, signOut } = useAuth();
-  const plan = usePlan(Boolean(user));
-  const planLabel = plan.data ? t.plan(plan.data.plan, plan.data.name) : "";
+  const { name, email, planLabel, signOut } = useAccount();
 
   const toggleSidebar = () => {
     setIsCollapsed(!isCollapsed);
@@ -119,11 +103,11 @@ export const Sidebar = () => {
           <DropdownMenu dir={dir}>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" className="w-full justify-start p-2 h-auto">
-                <div className="flex items-center gap-2 text-muted-foreground">
+                <div className="flex w-full min-w-0 items-center gap-2 text-muted-foreground">
                   <User className="h-4 w-4" />
-                  <div className="flex flex-col text-start">
-                    <span className="text-sm font-medium text-foreground">
-                      {user?.display_name || user?.email || t.user}
+                  <div className="flex min-w-0 flex-col text-start">
+                    <span className="truncate text-sm font-medium text-foreground" title={name}>
+                      {name}
                     </span>
                     <span className="text-xs text-muted-foreground">{planLabel}</span>
                   </div>
@@ -131,7 +115,9 @@ export const Sidebar = () => {
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel>{t.account}</DropdownMenuLabel>
+              <DropdownMenuLabel>
+                <AccountIdentity name={name} email={email} />
+              </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => navigate('/settings')}>
                 <Settings className="me-2 h-4 w-4" />
@@ -157,7 +143,7 @@ export const Sidebar = () => {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuLabel>
-                {user?.display_name || user?.email || t.user}
+                <AccountIdentity name={name} email={email} />
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
               <DropdownMenuItem onClick={() => navigate('/settings')}>

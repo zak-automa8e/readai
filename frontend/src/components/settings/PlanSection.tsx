@@ -68,8 +68,8 @@ export const PlanSection = () => {
               {plan.plans.map((option) => {
                 const current = option.id === plan.plan;
                 return (
-                  <div key={option.id} className={`flex items-center justify-between gap-4 px-4 py-3 ${current ? "bg-muted/50" : ""}`}>
-                    <div className="flex items-center gap-2">
+                  <div key={option.id} className={`flex items-center justify-between gap-4 px-4 py-3 max-md:flex-col max-md:items-stretch max-md:gap-1 ${current ? "bg-muted/50" : ""}`}>
+                    <div className="flex items-center gap-2 max-md:flex-wrap">
                       <span className="text-sm font-medium text-foreground">{t.name(option.id, option.name)}</span>
                       {current && (
                         <span className="flex items-center gap-1 text-xs text-primary">
@@ -78,9 +78,9 @@ export const PlanSection = () => {
                         </span>
                       )}
                     </div>
-                    <div className="flex items-center gap-6 text-sm tabular-nums text-muted-foreground">
+                    <div className="flex items-center gap-6 text-sm tabular-nums text-muted-foreground max-md:flex-wrap max-md:justify-between max-md:gap-x-3 max-md:gap-y-1">
                       <span><bdi>{t.perDay(common.allowance(option.dailyMinutes * 60))}</bdi></span>
-                      <span className="w-24 text-end"><bdi>{formatPrice(option)}</bdi></span>
+                      <span className="w-24 text-end max-md:ms-auto max-md:w-auto"><bdi>{formatPrice(option)}</bdi></span>
                     </div>
                   </div>
                 );

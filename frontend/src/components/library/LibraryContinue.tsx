@@ -18,22 +18,22 @@ export const LibraryContinue = ({ books, onOpen }: { books: Book[]; onOpen: (boo
   const [now, ...others] = books;
   const p = bookProgress(now);
   return (
-    <section className="mb-5 flex flex-wrap items-center gap-5 rounded-lg border border-border bg-card p-4">
-      <BookCover book={now} className="w-[84px] shrink-0" />
+    <section className="mb-5 flex flex-wrap items-center gap-5 rounded-lg border border-border bg-card p-4 max-md:gap-x-3 max-md:gap-y-4">
+      <BookCover book={now} className="w-[84px] shrink-0 max-md:w-16" />
       <div className="min-w-0 flex-1">
         <Eyebrow>{now.mode === "listen" ? t.continueListening : t.continueReading}</Eyebrow>
-        <h2 dir="auto" className="mt-1 truncate font-serif text-[22px] font-semibold">{now.title}</h2>
+        <h2 dir="auto" className="mt-1 truncate font-serif text-[22px] font-semibold max-md:line-clamp-2 max-md:whitespace-normal max-md:break-words">{now.title}</h2>
         {now.author && <p dir="auto" className="truncate text-muted-foreground">{now.author}</p>}
-        <div className="mt-3 flex items-center gap-3 text-[12.5px] text-muted-foreground">
-          {p.percent !== null && <ProgressLine percent={p.percent} className="max-w-xs flex-1" />}
+        <div className="mt-3 flex items-center gap-3 text-[12.5px] text-muted-foreground max-md:flex-wrap max-md:gap-y-1.5">
+          {p.percent !== null && <ProgressLine percent={p.percent} className="max-w-xs flex-1 max-md:basis-full" />}
           <bdi>{t.progress(p.page, p.pages, formatAgo(now.last_read_at, lang))}</bdi>
         </div>
       </div>
-      <Button size="lg" className="gap-2" onClick={() => onOpen(now)}>
+      <Button size="lg" className="gap-2 max-md:w-full" onClick={() => onOpen(now)}>
         <Play className="h-4 w-4 fill-current" /> {t.resume}
       </Button>
       {others.length > 0 && (
-        <div className="flex w-64 flex-col gap-1 border-s border-border ps-5">
+        <div className="flex w-64 flex-col gap-1 border-s border-border ps-5 max-md:w-full max-md:min-w-0 max-md:border-s-0 max-md:border-t max-md:ps-0 max-md:pt-3">
           <Eyebrow>{t.alsoReading}</Eyebrow>
           {others.map((book) => {
             const q = bookProgress(book);

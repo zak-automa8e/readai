@@ -75,7 +75,7 @@ export const MiniPlayer = ({ floating = false }: { floating?: boolean }) => {
     <aside
       className={cn(
         "w-full border-t border-border bg-card pb-[env(safe-area-inset-bottom)] text-card-foreground",
-        floating && "fixed inset-x-0 bottom-0 z-40"
+        floating ? "fixed inset-x-0 bottom-0 z-40" : "max-md:pb-0"
       )}
       aria-label={t.nowPlaying}
     >

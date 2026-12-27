@@ -39,7 +39,7 @@ export const DISCOVER = defineCopy({
   counter: (used: number, max: number) => `${used}/${max}`,
   audioReady: (pages: string, single: boolean, minutes: number) =>
     `Audio ready: ${single ? "page" : "pages"} ${pages}, about ${count(minutes, "en", minuteForms.en)}`,
-  listSeparator: ", ", andMore: (pages: string) => `${pages} and more`, voice: "Voice:",
+  listSeparator: ", ", voice: "Voice:", audioLength: "Audio ready:",
 })({
   title: "استكشف", description: "كتب شاركها قرّاء آخرون",
   searchPlaceholder: "ابحث بالعنوان أو المؤلف أو الوصف", searchLabel: "ابحث في الكتب المشاركة",
@@ -68,5 +68,5 @@ export const DISCOVER = defineCopy({
   counter: (used: number, max: number) => `${num(used, "ar")}/${num(max, "ar")}`,
   audioReady: (pages: string, single: boolean, minutes: number) =>
     `الصوت جاهز: ${single ? "الصفحة" : "الصفحات"} ${pages}، نحو ${count(minutes, "ar", minuteForms.ar)}`,
-  listSeparator: "، ", andMore: (pages: string) => `${pages} وغيرها`, voice: "الصوت:",
+  listSeparator: "، ", voice: "الصوت:", audioLength: "الصوت جاهز:",
 });

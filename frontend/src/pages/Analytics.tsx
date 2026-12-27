@@ -43,6 +43,8 @@ const Analytics = () => {
   const inRange = data ? data.days.reduce((acc, d) => ({ seconds: acc.seconds + d.seconds, read: acc.read + d.readSeconds, listen: acc.listen + d.listenSeconds }), { seconds: 0, read: 0, listen: 0 }) : null;
   const hasTime = Boolean(data && data.totals.seconds > 0);
   const titleOf = (id: string) => books.find((b) => b.id === id);
+  // The column names, repeated in each row once the header is hidden
+  const label = (text: string) => <span className="block text-xs text-muted-foreground lg:hidden">{text}</span>;
 
   const toolbar = (
     <>
@@ -99,23 +101,23 @@ const Analytics = () => {
           <section className="space-y-3">
             <h2 className="font-serif text-xl font-semibold">{t.byBook} <span className="font-sans text-sm font-normal text-muted-foreground">{t.allTime}</span></h2>
             <div className="overflow-x-auto rounded-lg border border-border">
-              <table className="w-full text-sm">
-                <thead className="text-xs text-muted-foreground">
+              <table className="w-full text-sm max-lg:block">
+                <thead className="text-xs text-muted-foreground max-lg:hidden">
                   <tr><th className="p-3 text-start font-medium">{t.book}</th><th className="p-3 text-start font-medium">{t.progress}</th><th className="p-3 text-end font-medium">{t.time}</th><th className="p-3 text-end font-medium">{t.sessions}</th><th className="p-3 text-start font-medium">{t.lastRead}</th></tr>
                 </thead>
-                <tbody className="tabular-nums">
+                <tbody className="tabular-nums max-lg:block">
                   {data.books.map((row) => {
                     const book = titleOf(row.bookId);
                     const p = book ? bookProgress(book) : null;
                     return (
-                      <tr key={row.bookId} className={`border-t border-border ${book && !book.unavailable ? "cursor-pointer hover:bg-muted" : ""}`} onClick={() => book && !book.unavailable && navigate(readPath(book.id))}>
-                        <td className="max-w-xs p-3">{book ? <span dir="auto" className="block truncate font-serif">{book.title}</span> : <span className="block truncate font-serif">{t.removed}</span>}</td>
-                        <td className="w-48 p-3">
-                          {p && p.percent !== null ? <div className="flex items-center gap-2"><Progress value={p.percent} className="h-1 flex-1" /><span className="text-xs text-muted-foreground"><bdi>{t.percent(p.percent)}</bdi></span></div> : <span className="text-xs text-muted-foreground">{p ? <bdi>{t.page(p.page)}</bdi> : "—"}</span>}
+                      <tr key={row.bookId} className={`border-t border-border max-lg:grid max-lg:grid-cols-3 max-lg:gap-x-3 max-lg:gap-y-2 max-lg:p-3 max-lg:first:border-t-0 lg:max-xl:whitespace-nowrap ${book && !book.unavailable ? "cursor-pointer hover:bg-muted" : ""}`} onClick={() => book && !book.unavailable && navigate(readPath(book.id))}>
+                        <td className="max-w-xs p-3 max-lg:col-span-3 max-lg:max-w-none max-lg:p-0 lg:max-xl:w-full lg:max-xl:max-w-0">{book ? <span dir="auto" className="block truncate font-serif max-lg:whitespace-normal max-lg:break-words">{book.title}</span> : <span className="block truncate font-serif max-lg:whitespace-normal">{t.removed}</span>}</td>
+                        <td className="w-48 p-3 max-lg:col-span-3 max-lg:w-auto max-lg:p-0">
+                          {p && p.percent !== null ? <div className="flex items-center gap-2 lg:max-xl:min-w-36"><Progress value={p.percent} className="h-1 flex-1" /><span className="text-xs text-muted-foreground"><bdi>{t.percent(p.percent)}</bdi></span></div> : <span className="text-xs text-muted-foreground">{p ? <bdi>{t.page(p.page)}</bdi> : "—"}</span>}
                         </td>
-                        <td className="p-3 text-end"><bdi>{dur(row.seconds)}</bdi></td>
-                        <td className="p-3 text-end"><bdi>{t.sessionCount(row.sessions)}</bdi></td>
-                        <td className="p-3 text-muted-foreground"><bdi>{formatAgo(row.lastReadAt, lang)}</bdi></td>
+                        <td className="p-3 text-end max-lg:p-0 max-lg:text-start">{label(t.time)}<bdi>{dur(row.seconds)}</bdi></td>
+                        <td className="p-3 text-end max-lg:p-0 max-lg:text-start">{label(t.sessions)}<bdi>{t.sessionCount(row.sessions)}</bdi></td>
+                        <td className="p-3 text-muted-foreground max-lg:p-0">{label(t.lastRead)}<bdi>{formatAgo(row.lastReadAt, lang)}</bdi></td>
                       </tr>
                     );
                   })}

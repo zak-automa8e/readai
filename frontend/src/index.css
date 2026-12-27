@@ -58,6 +58,33 @@
   }
 }
 
+/* Thin scrollbars. Chromium ignores these rules once scrollbar-width or scrollbar-color is set */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-button {
+  display: none;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background: rgb(var(--muted-foreground) / 0.35);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--muted-foreground) / 0.55);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(var(--muted-foreground) / 0.35) transparent;
+  }
+}
+
 @layer utilities {
   .text-balance {
     text-wrap: balance;
